@@ -1,7 +1,7 @@
 // apps/web/components/WhatsNew.tsx
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "../lib/lang";
 import { t } from "../lib/i18n";
 import {
@@ -14,21 +14,31 @@ import {
   TrashIcon,
 } from "./icons";
 
-// Opened on purpose (the station panel's pill or Map settings), never on
-// load: on a phone a popup over the map would block what people came for.
+// Shows on its own once a day until "Don't show again" is ticked (see
+// lib/whatsNew.ts), and on tap from the "new" badges or Map settings.
 // Text and icons only; a demo clip can come later, loaded on tap.
-export function WhatsNew({ onClose }: { onClose: () => void }) {
+export function WhatsNew({
+  onClose,
+}: {
+  /** `dontShowAgain` is the checkbox's state when the sheet closes. */
+  onClose: (dontShowAgain: boolean) => void;
+}) {
   const lang = useLang();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [dontShowAgain, setDontShowAgain] = useState(false);
+  const close = () => onClose(dontShowAgain);
+  // Read through a ref so the Escape listener always sees the latest tick.
+  const closeLatest = useRef(close);
+  closeLatest.current = close;
 
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeLatest.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   const items: [ReactNode, string, string][] = [
     [
@@ -50,7 +60,7 @@ export function WhatsNew({ onClose }: { onClose: () => void }) {
   ];
 
   return (
-    <div className="whats-new-backdrop" onClick={onClose}>
+    <div className="whats-new-backdrop" onClick={close}>
       <section
         className="whats-new fade-in"
         role="dialog"
@@ -65,7 +75,7 @@ export function WhatsNew({ onClose }: { onClose: () => void }) {
             ref={closeRef}
             className="icon-btn"
             aria-label={t("close", lang)}
-            onClick={onClose}
+            onClick={close}
           >
             <CloseIcon size={18} />
           </button>
@@ -81,10 +91,19 @@ export function WhatsNew({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
+        <label className="whats-new-dismiss" htmlFor="whats-new-dont-show">
+          <input
+            id="whats-new-dont-show"
+            type="checkbox"
+            checked={dontShowAgain}
+            onChange={(e) => setDontShowAgain(e.target.checked)}
+          />
+          {t("whats_new_dont_show", lang)}
+        </label>
         <button
           type="button"
           className="btn btn-primary whats-new-done"
-          onClick={onClose}
+          onClick={close}
         >
           {t("whats_new_done", lang)}
         </button>

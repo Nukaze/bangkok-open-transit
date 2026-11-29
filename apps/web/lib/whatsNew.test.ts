@@ -1,9 +1,10 @@
 // apps/web/lib/whatsNew.test.ts
 import { describe, it, expect } from "vitest";
 import {
-  WHATS_NEW_VERSION,
-  hasSeenWhatsNew,
-  markWhatsNewSeen,
+  dismissWhatsNew,
+  isWhatsNewDismissed,
+  recordWhatsNewShown,
+  shouldAutoShowWhatsNew,
 } from "./whatsNew";
 
 function memoryStore() {
@@ -14,22 +15,31 @@ function memoryStore() {
   };
 }
 
-describe("what's new seen flag", () => {
-  it("is unseen until marked, then seen", () => {
+describe("what's new", () => {
+  it("shows on its own once a day until dismissed", () => {
     const s = memoryStore();
-    expect(hasSeenWhatsNew(s)).toBe(false);
-    markWhatsNewSeen(s);
-    expect(hasSeenWhatsNew(s)).toBe(true);
+    expect(shouldAutoShowWhatsNew(s, "2026-11-30")).toBe(true);
+    recordWhatsNewShown(s, "2026-11-30");
+    expect(shouldAutoShowWhatsNew(s, "2026-11-30")).toBe(false);
+    expect(shouldAutoShowWhatsNew(s, "2026-12-01")).toBe(true);
   });
 
-  it("shows again when the version changes", () => {
+  it("never shows on its own once dismissed, and the badges go too", () => {
     const s = memoryStore();
-    s.setItem("tot.whatsNew.seen", "an-older-batch");
-    expect(hasSeenWhatsNew(s)).toBe(false);
-    expect(WHATS_NEW_VERSION).not.toBe("an-older-batch");
+    expect(isWhatsNewDismissed(s)).toBe(false);
+    dismissWhatsNew(s);
+    expect(isWhatsNewDismissed(s)).toBe(true);
+    expect(shouldAutoShowWhatsNew(s, "2026-12-25")).toBe(false);
   });
 
-  it("treats missing or throwing storage as unseen and never throws", () => {
+  it("shows again for a new version even if an older one was dismissed", () => {
+    const s = memoryStore();
+    s.setItem("tot.whatsNew.dismissed", "an-older-batch");
+    expect(isWhatsNewDismissed(s)).toBe(false);
+    expect(shouldAutoShowWhatsNew(s, "2026-11-30")).toBe(true);
+  });
+
+  it("treats missing or throwing storage as not dismissed and never throws", () => {
     const throwing = {
       getItem: () => {
         throw new Error("blocked");
@@ -38,8 +48,9 @@ describe("what's new seen flag", () => {
         throw new Error("blocked");
       },
     };
-    expect(hasSeenWhatsNew(null)).toBe(false);
-    expect(hasSeenWhatsNew(throwing)).toBe(false);
-    expect(() => markWhatsNewSeen(throwing)).not.toThrow();
+    expect(isWhatsNewDismissed(null)).toBe(false);
+    expect(shouldAutoShowWhatsNew(throwing, "2026-11-30")).toBe(true);
+    expect(() => dismissWhatsNew(throwing)).not.toThrow();
+    expect(() => recordWhatsNewShown(throwing, "2026-11-30")).not.toThrow();
   });
 });

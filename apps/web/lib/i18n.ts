@@ -223,6 +223,8 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
     en: "Send a link that opens the same route",
   },
   whats_new_done: { th: "เข้าใจแล้ว", en: "Got it" },
+  whats_new_badge: { th: "ใหม่", en: "New" },
+  whats_new_dont_show: { th: "ไม่ต้องแสดงอีก", en: "Don't show again" },
   route_unset_from: { th: "ล้างต้นทาง", en: "Clear origin" },
   route_unset_to: { th: "ล้างปลายทาง", en: "Clear destination" },
   route_same_station: {
