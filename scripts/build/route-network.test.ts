@@ -51,19 +51,19 @@ describe("routing over the real network", () => {
     expect(routableIds.length).toBeGreaterThan(0);
   });
 
-  it("every routable pair has a route", () => {
+  it("every routable station is connected to an anchor both ways", () => {
+    const [anchor, ...rest] = [...routableIds].sort();
     const unreachable: string[] = [];
-    // Unordered pairs: ordered pairs took >10 s, and ride/interchange edges
-    // are bidirectional so a route exists A->B iff it exists B->A.
-    for (const [i, from] of routableIds.entries()) {
-      for (const to of routableIds.slice(i + 1)) {
-        if (findRoute(graph, from, to, "stops") === null) {
-          unreachable.push(`${from} -> ${to}`);
-        }
+    for (const id of rest) {
+      if (findRoute(graph, anchor!, id, "stops") === null) {
+        unreachable.push(`${anchor} -> ${id}`);
+      }
+      if (findRoute(graph, id, anchor!, "stops") === null) {
+        unreachable.push(`${id} -> ${anchor}`);
       }
     }
     expect(unreachable).toEqual([]);
-  }, 60_000);
+  });
 
   it("Mo Chit to Chatuchak Park is a walk-only change", () => {
     const route = findRoute(graph, "N8", "BL13", "interchanges");
