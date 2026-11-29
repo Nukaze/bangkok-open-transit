@@ -1,7 +1,7 @@
 // apps/web/components/RoutePanel.tsx
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Line } from "schema";
 import type { RouteMode, RouteResult } from "network-graph";
 import type { StationWithStatus } from "../lib/types";
@@ -13,6 +13,7 @@ import {
   CloseIcon,
   FewestChangesIcon,
   FewestStopsIcon,
+  LinkIcon,
   RouteEndIcon,
   RouteStartIcon,
   SwapVerticalIcon,
@@ -49,6 +50,28 @@ export function RoutePanel({
   onClear: () => void;
 }) {
   const lang = useLang();
+  const [copied, setCopied] = useState(false);
+  // Same flow as the station panel's Share: the phone's share sheet where
+  // there is one, otherwise the link on the clipboard. HomeClient keeps the
+  // URL on `?from=&to=&mode=` while a route is shown.
+  const shareRoute = async () => {
+    const url = window.location.href;
+    const title =
+      from && to
+        ? `${names(from, lang).primary} → ${names(to, lang).primary}`
+        : document.title;
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Share sheet dismissed or clipboard blocked: nothing to report.
+    }
+  };
   const linesById = new Map(lines.map((l) => [l.id, l]));
   const stationName = (id: string) => {
     const station = stationById.get(id);
@@ -143,25 +166,35 @@ export function RoutePanel({
     });
     status = (
       <>
-        <p className="route-summary">
-          {t("route_summary", lang)
-            .replace(
-              "{stops}",
-              t(
-                result.stops === 1 ? "route_stops_one" : "route_stops_n",
-                lang,
-              ).replace("{n}", String(result.stops)),
-            )
-            .replace(
-              "{changes}",
-              t(
-                result.interchanges === 1
-                  ? "route_changes_one"
-                  : "route_changes_n",
-                lang,
-              ).replace("{n}", String(result.interchanges)),
-            )}
-        </p>
+        <div className="route-summary-row">
+          <p className="route-summary">
+            {t("route_summary", lang)
+              .replace(
+                "{stops}",
+                t(
+                  result.stops === 1 ? "route_stops_one" : "route_stops_n",
+                  lang,
+                ).replace("{n}", String(result.stops)),
+              )
+              .replace(
+                "{changes}",
+                t(
+                  result.interchanges === 1
+                    ? "route_changes_one"
+                    : "route_changes_n",
+                  lang,
+                ).replace("{n}", String(result.interchanges)),
+              )}
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary route-share"
+            onClick={shareRoute}
+          >
+            <LinkIcon />
+            {copied ? t("copied", lang) : t("share", lang)}
+          </button>
+        </div>
         <ol className="route-steps">{steps}</ol>
       </>
     );

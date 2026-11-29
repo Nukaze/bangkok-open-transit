@@ -2480,8 +2480,26 @@ a.row:active {
 }
 
 .route-summary {
-  margin: 0 0 10px;
+  margin: 0;
   font-weight: 600;
+}
+
+/* Summary on the left, Share on the right, so the link sits next to what
+   it shares and stays in view at the half detent. */
+.route-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+
+.route-share {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 14px;
 }
 
 .route-steps {
