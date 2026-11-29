@@ -8,6 +8,8 @@ import type { StationWithStatus } from "../lib/types";
 import { names, useLang } from "../lib/lang";
 import { t } from "../lib/i18n";
 import type { RouteBlock } from "../lib/route";
+import type { Eta } from "../lib/eta";
+import type { TimetableSummary } from "./HomeClient";
 import { LineLogo } from "./LineLogo";
 import {
   CloseIcon,
@@ -25,6 +27,8 @@ export function RoutePanel({
   to,
   mode,
   result,
+  eta,
+  etaTimetable,
   lines,
   stationById,
   onSwap,
@@ -38,6 +42,10 @@ export function RoutePanel({
   mode: RouteMode;
   // null with both ends set means no route exists (or an end is not routable).
   result: RouteResult | null;
+  /** Approximate travel time (lib/eta.ts); null when there is no route. */
+  eta: Eta | null;
+  /** The timetable behind a fully sourced time, for its link. */
+  etaTimetable: TimetableSummary | null;
   lines: Line[];
   stationById: Map<string, StationWithStatus>;
   onSwap: () => void;
@@ -195,6 +203,29 @@ export function RoutePanel({
             {copied ? t("copied", lang) : t("share", lang)}
           </button>
         </div>
+        {eta && (
+          <div className="route-eta">
+            <p className="route-eta-time">
+              {t("route_eta", lang).replace(
+                "{n}",
+                String(Math.max(1, Math.round(eta.seconds / 60))),
+              )}
+            </p>
+            <p className="route-eta-note">
+              {eta.estimated || !etaTimetable ? (
+                t("route_eta_estimated", lang)
+              ) : (
+                <a
+                  href={etaTimetable.source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("route_eta_timetable", lang)}
+                </a>
+              )}
+            </p>
+          </div>
+        )}
         <ol className="route-steps">{steps}</ol>
       </>
     );

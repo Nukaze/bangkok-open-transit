@@ -177,6 +177,15 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
     th: "แตะสถานีบนแผนที่ หรือค้นหา",
     en: "Tap a station on the map, or search",
   },
+  route_eta: { th: "ประมาณ {n} นาที", en: "approx. {n} min" },
+  route_eta_estimated: {
+    th: "บางช่วงประมาณจากความเร็วเฉลี่ย",
+    en: "Partly estimated from average speeds",
+  },
+  route_eta_timetable: {
+    th: "ตามตารางเดินรถ",
+    en: "From the published timetable",
+  },
   route_unset_from: { th: "ล้างต้นทาง", en: "Clear origin" },
   route_unset_to: { th: "ล้างปลายทาง", en: "Clear destination" },
   route_same_station: {
