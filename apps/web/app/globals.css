@@ -2555,8 +2555,8 @@ a.row:active {
   padding: 6px 12px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--beta) 14%, transparent);
+  color: var(--beta);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -2659,15 +2659,19 @@ a.row:active {
   align-items: center;
   gap: 4px;
   height: 32px;
-  padding: 0 10px;
-  border: 0;
+  padding: 0 11px 0 9px;
+  border: 1px solid color-mix(in srgb, var(--beta) 35%, transparent);
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  /* Same glass as the theme button above it; amber marks "new" (the BETA
+     pill's colour) without shouting like a filled button would. */
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--shadow-float);
+  color: var(--beta);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: var(--shadow-float);
   cursor: pointer;
 }
 
