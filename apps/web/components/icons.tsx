@@ -196,14 +196,13 @@ export const FewestStopsIcon = ({ size = 16 }: P) => (
   </svg>
 );
 
-// Route panel, fewest changes: two lines in different stroke styles (solid,
-// dashed) meeting at a ring, the map's interchange circle.
+// Route panel, fewest changes: a transfer corner. A solid line arrives at the
+// ring (the map's interchange circle) and a dashed one, a different line,
+// leaves it downward.
 export const FewestChangesIcon = ({ size = 16 }: P) => (
   <svg {...base(size)}>
-    <path d="M3 19 10 13.5" />
-    <path d="M14 10.5 21 5" strokeDasharray="2.5 3" />
-    <path d="M3 5 10 10.5" strokeDasharray="2.5 3" />
-    <path d="M14 13.5 21 19" />
-    <circle cx="12" cy="12" r="3" />
+    <path d="M3 9h5.5" />
+    <circle cx="12" cy="9" r="3.5" />
+    <path d="M12 12.5V21" strokeDasharray="2.5 3" />
   </svg>
 );
