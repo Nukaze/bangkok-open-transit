@@ -420,33 +420,45 @@ export function HomeClient({
   // While a route is half-built, picking a station fills the empty end
   // instead of opening its panel. Returns true when it consumed the pick
   // (including the both-ends-set case, where the route panel just stays).
+  // `completes` is true when the pick finished a route that exists: the map
+  // fits that route itself, so the caller must not also fly to the station.
   const fillRouteEnd = useCallback(
-    (id: string) => {
-      if (!isRouteActive(route)) return false;
+    (id: string): { completes: boolean } | null => {
+      if (!isRouteActive(route)) return null;
       const station = stationById.get(id);
       const routable = isRoutable(routeGraph, id);
       const { action, blocked } = pickEnd(route, id, routable);
+      let completes = false;
       if (action) {
         dispatchRoute(action);
         setRouteNote(null);
+        const other = action.type === "from" ? route.to : route.from;
+        const from = action.type === "from" ? id : other;
+        const to = action.type === "to" ? id : other;
+        completes =
+          from !== null &&
+          to !== null &&
+          !routeLocked &&
+          findRoute(routeGraph, from, to, route.mode) !== null;
       } else if (blocked && station) {
         setRouteNote(
           routabilityReason(station, routable, selectedYear, currentYear),
         );
       }
-      return true;
+      return { completes };
     },
-    [route, routeGraph, stationById, selectedYear, currentYear],
+    [route, routeLocked, routeGraph, stationById, selectedYear, currentYear],
   );
 
   // Picked from a list (search results, nearest station): the station may be
   // anywhere, so the map flies to it.
   const selectFromSheet = useCallback(
     (station: StationWithStatus) => {
-      if (fillRouteEnd(station.id)) {
+      const filled = fillRouteEnd(station.id);
+      if (filled) {
         setQuery("");
         searchRef.current?.blur();
-        flyTo(station);
+        if (!filled.completes) flyTo(station);
         setDetent("half");
         return;
       }
@@ -462,7 +474,7 @@ export function HomeClient({
   const selectFromMap = useCallback(
     (id: string) => {
       const station = stationById.get(id);
-      if (station && fillRouteEnd(id)) {
+      if (station && fillRouteEnd(id) !== null) {
         setQuery("");
         setDetent("half");
       } else if (station) openStation(station, false);

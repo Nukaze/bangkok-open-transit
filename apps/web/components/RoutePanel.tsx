@@ -83,7 +83,10 @@ export function RoutePanel({
         <li key={`ride-${i}`} className="route-step">
           {line && <LineLogo line={line} size={24} />}
           <span>
-            {t("route_ride", lang)
+            {t(
+              leg.segments.length === 1 ? "route_ride_one" : "route_ride",
+              lang,
+            )
               .replace("{line}", lineName)
               .replace("{stops}", String(leg.segments.length))}
           </span>
@@ -94,8 +97,22 @@ export function RoutePanel({
       <>
         <p className="route-summary">
           {t("route_summary", lang)
-            .replace("{stops}", String(result.stops))
-            .replace("{changes}", String(result.interchanges))}
+            .replace(
+              "{stops}",
+              t(
+                result.stops === 1 ? "route_stops_one" : "route_stops_n",
+                lang,
+              ).replace("{n}", String(result.stops)),
+            )
+            .replace(
+              "{changes}",
+              t(
+                result.interchanges === 1
+                  ? "route_changes_one"
+                  : "route_changes_n",
+                lang,
+              ).replace("{n}", String(result.interchanges)),
+            )}
         </p>
         <ol className="route-steps">{steps}</ol>
       </>
@@ -105,8 +122,8 @@ export function RoutePanel({
   return (
     <article className="fade-in" aria-label={t("route_from_here", lang)}>
       <div className="route-ends">
-        {endRow(t("route_from_here", lang), from)}
-        {endRow(t("route_to_here", lang), to)}
+        {endRow(t("route_from_label", lang), from)}
+        {endRow(t("route_to_label", lang), to)}
         <button
           type="button"
           className="btn btn-secondary route-swap"

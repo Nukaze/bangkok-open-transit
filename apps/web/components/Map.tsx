@@ -16,6 +16,7 @@ import { PUBLIC_BASE_URL } from "../lib/constants";
 import type { Feature, FeatureCollection, Point, LineString } from "geojson";
 import { MapControls } from "./MapControls";
 import type { MapRoute } from "../lib/routeState";
+import { DESKTOP_QUERY } from "./Sheet";
 
 // The first-load camera, which the controls' reset button flies back to.
 // Centred on N4 Sanam Pao (coords from data/source/stations/N4.json). Zoom
@@ -119,9 +120,6 @@ const LABEL_READY_FALLBACK_MS = 600;
 // route reads at a glance without hiding the surrounding network.
 const ROUTE_DIM_OPACITY = 0.25;
 
-// Layout breakpoint shared with `homeView` and Sheet's DESKTOP_QUERY: below it
-// the route panel is a bottom sheet over the lower part of the map.
-const DESKTOP_QUERY = "(min-width: 768px)";
 // Desktop panel footprint (432px + 16px inset each side) plus breathing room,
 // and the half-raised phone sheet's share of the map height.
 const ROUTE_FIT_PADDING = {
@@ -150,10 +148,17 @@ function segmentOpacity(dim: boolean): LineOpacity {
 
 // The single source of truth for what label opacity is when labels are on:
 // the toggle effect and the route effect both read it, so neither can
-// overwrite the other with a stale value. Labels that are off stay 0 and are
-// not this function's business.
-function labelOnOpacity(routeActive: boolean): number {
-  return routeActive ? ROUTE_DIM_OPACITY : 1;
+// overwrite the other with a stale value. While a route shows, its own
+// stations keep full opacity and every other label dims. Labels that are off
+// stay 0 and are not this function's business.
+function labelOnOpacity(route: MapRoute | null): number | PaintExpression {
+  if (!route) return 1;
+  return [
+    "case",
+    ["in", ["get", "id"], ["literal", route.stationIds]],
+    1,
+    ROUTE_DIM_OPACITY,
+  ];
 }
 
 // Features of the route layers: the route's segments as lines, its stations
@@ -417,8 +422,9 @@ function addNetworkLayers(
   selectedStationId: string | null,
   selectionRingColor: string,
   showStationLabels: boolean,
-  routeActive: boolean,
+  route: MapRoute | null,
 ): void {
+  const routeActive = route !== null;
   // Idempotent: `style.load` can fire more than once per style if the theme
   // is toggled again while the previous style is still loading (a full sprite
   // + basemap reload leaves a wide window). A second `addSource("network")`
@@ -530,7 +536,7 @@ function addNetworkLayers(
   });
 
   const labelVisibility = showStationLabels ? "visible" : "none";
-  const labelOpacity = showStationLabels ? labelOnOpacity(routeActive) : 0;
+  const labelOpacity = showStationLabels ? labelOnOpacity(route) : 0;
 
   // Station names: Thai over English, beside the node. Added BELOW the
   // badge layer on purpose - MapLibre places symbols top layer first, so a
@@ -669,8 +675,10 @@ function addNetworkLayers(
   });
 }
 
-// Route highlight, inserted under `station-selection` so the selection ring
-// still draws on top. Re-added with the other layers after a theme switch.
+// Route highlight, inserted under the name and badge layers so route stops
+// never cover their own station codes, and above `segments`/`stations` so
+// they cover the dimmed network. Re-added with the other layers after a theme
+// switch.
 function addRouteLayers(
   map: maplibregl.Map,
   theme: MapTheme,
@@ -697,7 +705,7 @@ function addRouteLayers(
         "line-width": ["match", ["get", "status"], "planned", 3, 6],
       },
     },
-    "station-selection",
+    "station-names",
   );
   map.addLayer(
     {
@@ -725,7 +733,7 @@ function addRouteLayers(
         "circle-stroke-width": 2,
       },
     },
-    "station-selection",
+    "station-names",
   );
 }
 
@@ -846,7 +854,7 @@ export function Map({
           map.setPaintProperty(
             id,
             prop,
-            on ? labelOnOpacity(routeRef.current !== null) : 0,
+            on ? labelOnOpacity(routeRef.current) : 0,
           );
         }
       }
@@ -967,7 +975,7 @@ export function Map({
       for (const id of LABEL_LAYER_IDS) {
         if (!map.getLayer(id)) continue;
         for (const prop of LABEL_OPACITY_PROPS[id]) {
-          map.setPaintProperty(id, prop, labelOnOpacity(active));
+          map.setPaintProperty(id, prop, labelOnOpacity(current));
         }
       }
     }
@@ -1006,8 +1014,9 @@ export function Map({
     const map = mapRef.current;
     if (!map) return;
     syncRoute(map);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `syncRoute`
-    // reads the route through `routeRef`; it is recreated each render.
+    // `syncRoute` reads the route through `routeRef`; it is recreated each
+    // render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, networkGeoJson]);
 
   // Selection ring follow: re-filters the `station-selection` layer (added in
@@ -1234,7 +1243,7 @@ export function Map({
         selectedStationIdRef.current,
         selectionRingColorRef.current,
         showStationLabelsRef.current,
-        routeRef.current !== null,
+        routeRef.current,
       );
       addRouteLayers(
         map,

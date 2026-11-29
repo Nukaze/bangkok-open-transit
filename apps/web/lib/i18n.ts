@@ -151,14 +151,23 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   route_to_here: { th: "ไปที่นี่", en: "Route to here" },
   route_mode_stops: { th: "ผ่านสถานีน้อยสุด", en: "Fewest stops" },
   route_mode_interchanges: { th: "เปลี่ยนสายน้อยสุด", en: "Fewest changes" },
-  route_summary: {
-    th: "{stops} สถานี · เปลี่ยนสาย {changes} ครั้ง",
-    en: "{stops} stops · {changes} changes",
-  },
+  route_from_label: { th: "ต้นทาง", en: "From" },
+  route_to_label: { th: "ปลายทาง", en: "To" },
+  // The summary is assembled from count phrases so English can say
+  // "1 stop" / "1 change"; Thai has no plural, so its _one is identical.
+  route_summary: { th: "{stops} · {changes}", en: "{stops} · {changes}" },
+  route_stops_n: { th: "{n} สถานี", en: "{n} stops" },
+  route_stops_one: { th: "{n} สถานี", en: "{n} stop" },
+  route_changes_n: { th: "เปลี่ยนสาย {n} ครั้ง", en: "{n} changes" },
+  route_changes_one: { th: "เปลี่ยนสาย {n} ครั้ง", en: "{n} change" },
   route_change_at: { th: "เปลี่ยนสายที่ {station}", en: "Change at {station}" },
   route_ride: {
     th: "นั่ง {line} {stops} สถานี",
     en: "Ride {line} for {stops} stops",
+  },
+  route_ride_one: {
+    th: "นั่ง {line} {stops} สถานี",
+    en: "Ride {line} for {stops} stop",
   },
   route_swap: { th: "สลับต้นทางปลายทาง", en: "Swap" },
   route_clear: { th: "ล้างเส้นทาง", en: "Clear route" },
