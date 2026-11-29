@@ -78,12 +78,15 @@ const NetworkMap = dynamic(
   },
 );
 
-// Visible sheet height on phones when collapsed: grabber, search field, the
-// one-line lines hint and the first line group's label, with the section's
-// Show all / Hide all in reach. The top of its chip row peeks in below as a
-// cue that the sheet holds more; the full row and the other groups are a
-// swipe up away (half detent).
-const PEEK_HEIGHT = 196;
+// Visible sheet share on phones when collapsed: the grabber and the search
+// field, so the map gets nearly the whole screen. Everything else is a swipe
+// up away.
+const PEEK_SHARE = 0.15;
+// With nothing open the sheet is either out of the way or fully up; a
+// station or route card also gets the half detent, where its details and
+// the map share the screen.
+const DETENTS_BROWSING: readonly Detent[] = ["full", "peek"];
+const DETENTS_CARD: readonly Detent[] = ["full", "half", "peek"];
 
 export function HomeClient({
   stations,
@@ -522,6 +525,12 @@ export function HomeClient({
   };
 
   const kind = sheetBody(query, route, selectedStation?.id ?? null);
+  const cardOpen = kind === "station" || kind === "route";
+  // Half exists only for a card: once the card is gone (closed, cleared, or
+  // any other path back to browsing), a sheet left there drops to the peek.
+  useEffect(() => {
+    if (kind === "default" && detent === "half") setDetent("peek");
+  }, [kind, detent]);
   let body: ReactNode;
   if (kind === "search") {
     body = (
@@ -570,7 +579,7 @@ export function HomeClient({
   } else {
     body = (
       <>
-        {/* Line chips come first: PEEK_HEIGHT only reaches the first group, and a
+        {/* Line chips come first: the peek only reaches the top group, and a
             nearest-station row above it would push the chips out of the
             collapsed sheet once a location fix (or error) arrives. */}
         <LineFilter
@@ -675,7 +684,8 @@ export function HomeClient({
       <Sheet
         detent={detent}
         onDetentChange={setDetent}
-        peekHeight={PEEK_HEIGHT}
+        peekShare={PEEK_SHARE}
+        detents={cardOpen ? DETENTS_CARD : DETENTS_BROWSING}
         expandKey={selectedStation?.id ?? null}
         header={
           <>
