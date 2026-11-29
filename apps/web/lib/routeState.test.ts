@@ -43,6 +43,25 @@ describe("routeReducer", () => {
     expect(s).toEqual({ from: null, to: null, mode: "interchanges" });
   });
 
+  it("unset clears one end and keeps the other and the mode", () => {
+    const s = routeReducer(
+      { from: "A", to: "B", mode: "interchanges" },
+      { type: "unset", end: "to" },
+    );
+    expect(s).toEqual({ from: "A", to: null, mode: "interchanges" });
+    const t = routeReducer(s, { type: "unset", end: "from" });
+    expect(t).toEqual({ from: null, to: null, mode: "interchanges" });
+    expect(isRouteActive(t)).toBe(false);
+  });
+
+  it("an unset end is refilled by the next pick", () => {
+    const s = routeReducer(
+      { from: "A", to: "B", mode: "stops" },
+      { type: "unset", end: "from" },
+    );
+    expect(pickEnd(s, "C", true).action).toEqual({ type: "from", id: "C" });
+  });
+
   it("allows from to equal to (the panel explains it)", () => {
     const s = routeReducer(
       { from: null, to: "B", mode: "stops" },

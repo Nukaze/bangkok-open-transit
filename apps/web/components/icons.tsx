@@ -230,3 +230,11 @@ export const RouteEndIcon = ({ size = 20 }: P) => (
     <circle cx="12" cy="9.5" r="2.8" fill="var(--route-pin-hole)" />
   </svg>
 );
+
+// Route card: remove that one station from the route (its row's button).
+// The card's corner × closes the whole route, as × closes any card.
+export const TrashIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />
+  </svg>
+);
