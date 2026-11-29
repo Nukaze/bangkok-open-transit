@@ -65,15 +65,19 @@ function rubberband(overshoot: number, dimension: number, c = 0.55): number {
 export function Sheet({
   detent,
   onDetentChange,
-  peekHeight,
+  peekShare,
+  detents,
   expandKey,
   header,
   children,
 }: {
   detent: Detent;
   onDetentChange: (detent: Detent) => void;
-  /** Visible height in the collapsed state. */
-  peekHeight: number;
+  /** Visible height in the collapsed state, as a share of the screen. */
+  peekShare: number;
+  /** Detents a drag may settle on; the half detent is offered only while a
+   *  station or route card is open. */
+  detents: readonly Detent[];
   /** Any change unfolds a collapsed desktop panel (e.g. a new selection). */
   expandKey?: string | null;
   header: ReactNode;
@@ -103,6 +107,7 @@ export function Sheet({
   } | null>(null);
 
   const sheetHeight = Math.max(0, viewport - safeTop - TOP_GAP);
+  const peekHeight = Math.round(viewport * peekShare);
   const detentY = useCallback(
     (d: Detent) => {
       if (d === "full") return 0;
@@ -292,7 +297,6 @@ export function Sheet({
     v.current = velocity;
 
     const projected = y.current + project(velocity);
-    const detents: Detent[] = ["full", "half", "peek"];
     const nearest = detents.reduce((best, cand) =>
       Math.abs(detentY(cand) - projected) < Math.abs(detentY(best) - projected)
         ? cand
@@ -318,7 +322,7 @@ export function Sheet({
       // the peek from `--peek-height` until JS takes over with exact pixels.
       style={
         {
-          "--peek-height": `${peekHeight}px`,
+          "--peek-height": `${peekShare * 100}dvh`,
           height: !desktop && sheetHeight ? sheetHeight : undefined,
         } as CSSProperties
       }
@@ -334,7 +338,15 @@ export function Sheet({
           detent === "peek" ? "expand_panel" : "collapse_panel",
           lang,
         )}
-        onClick={() => onDetentChange(detent === "peek" ? "half" : "peek")}
+        onClick={() =>
+          onDetentChange(
+            detent !== "peek"
+              ? "peek"
+              : detents.includes("half")
+                ? "half"
+                : "full",
+          )
+        }
       />
       <button
         type="button"
