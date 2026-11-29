@@ -5,13 +5,20 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
-import type { RouteSegment } from "network-graph";
+import {
+  buildRouteGraph,
+  findRoute,
+  isRoutable,
+  type RouteSegment,
+} from "network-graph";
 import { StationPanel } from "./StationPanel";
+import { RoutePanel } from "./RoutePanel";
 import { LineFilter } from "./LineFilter";
 import { StationSearchField, StationSearchResults } from "./StationSearch";
 import { ThemeSegmented, ThemeToggle } from "./ThemeToggle";
@@ -29,6 +36,17 @@ import { NearestStationChip } from "./NearestStationChip";
 import { nearestStations } from "../lib/nearest-station";
 import { getStationIdFromUrl, buildStationDeepLink } from "../lib/deep-link";
 import { isValidAt } from "../lib/asOf";
+import {
+  routabilityReason,
+  routeLockedForYear,
+  todayBangkok,
+} from "../lib/route";
+import {
+  INITIAL_ROUTE,
+  routeReducer,
+  sheetBody,
+  toMapRoute,
+} from "../lib/routeState";
 import {
   buildPrefixLineIndex,
   lineColorIndex,
@@ -66,6 +84,7 @@ const PEEK_HEIGHT = 196;
 export function HomeClient({
   stations,
   lines,
+  segments,
   networkGeoJson,
 }: {
   stations: StationWithStatus[];
@@ -159,6 +178,36 @@ export function HomeClient({
       ? new Date().toISOString().slice(0, 10)
       : `${selectedYear}-12-31`;
   }, [selectedYear]);
+
+  // Route planner. The router only knows today's network, so its graph is
+  // built once for today (Bangkok date) and any other selected year locks it.
+  const [route, dispatchRoute] = useReducer(routeReducer, INITIAL_ROUTE);
+  const currentYear = useMemo(() => Number(todayBangkok().slice(0, 4)), []);
+  const routeLocked = routeLockedForYear(selectedYear, currentYear);
+  const routeGraph = useMemo(
+    () => buildRouteGraph(stations, segments, todayBangkok()),
+    [stations, segments],
+  );
+  const routeResult = useMemo(
+    () =>
+      route.from !== null && route.to !== null && !routeLocked
+        ? findRoute(routeGraph, route.from, route.to, route.mode)
+        : null,
+    [routeGraph, route.from, route.to, route.mode, routeLocked],
+  );
+  // Handed to the map in the next task; computed here so the shape is fixed.
+  const mapRoute = useMemo(
+    () =>
+      routeResult !== null && route.from !== null && route.to !== null
+        ? toMapRoute(routeResult, route.from, route.to)
+        : null,
+    [routeResult, route.from, route.to],
+  );
+  void mapRoute;
+  // Dragging the year away from today makes the route meaningless: drop it.
+  useEffect(() => {
+    if (routeLocked) dispatchRoute({ type: "clear" });
+  }, [routeLocked]);
 
   // Stable across re-renders as long as the `stations` prop (loaded once at
   // build time) doesn't change, so it doesn't force `Map`'s effect (which
@@ -361,11 +410,33 @@ export function HomeClient({
     [handleSelectStation, flyTo],
   );
 
+  // While a route is half-built, picking a station fills the empty end
+  // instead of opening its panel. Returns true when it consumed the pick
+  // (including the both-ends-set case, where the route panel just stays).
+  const fillRouteEnd = useCallback(
+    (id: string) => {
+      if (route.from === null && route.to === null) return false;
+      if (route.from === null) dispatchRoute({ type: "from", id });
+      else if (route.to === null) dispatchRoute({ type: "to", id });
+      return true;
+    },
+    [route.from, route.to],
+  );
+
   // Picked from a list (search results, nearest station): the station may be
   // anywhere, so the map flies to it.
   const selectFromSheet = useCallback(
-    (station: StationWithStatus) => openStation(station, true),
-    [openStation],
+    (station: StationWithStatus) => {
+      if (fillRouteEnd(station.id)) {
+        setQuery("");
+        searchRef.current?.blur();
+        flyTo(station);
+        setDetent("half");
+        return;
+      }
+      openStation(station, true);
+    },
+    [fillRouteEnd, openStation, flyTo],
   );
 
   // A station clicked on the map wins over an in-progress search: the body
@@ -375,10 +446,13 @@ export function HomeClient({
   const selectFromMap = useCallback(
     (id: string) => {
       const station = stationById.get(id);
-      if (station) openStation(station, false);
+      if (station && fillRouteEnd(id)) {
+        setQuery("");
+        setDetent("half");
+      } else if (station) openStation(station, false);
       else setSelectedStation(null);
     },
-    [stationById, openStation],
+    [stationById, openStation, fillRouteEnd],
   );
 
   // A shared `?station=` link: fly there once on load, like a search pick.
@@ -408,8 +482,15 @@ export function HomeClient({
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  const startRoute = (type: "from" | "to") => {
+    if (!selectedStation) return;
+    dispatchRoute({ type, id: selectedStation.id });
+    setDetent("half");
+  };
+
+  const kind = sheetBody(query, route, selectedStation?.id ?? null);
   let body: ReactNode;
-  if (query.trim()) {
+  if (kind === "search") {
     body = (
       <StationSearchResults
         stations={stations}
@@ -418,12 +499,35 @@ export function HomeClient({
         onSelect={selectFromSheet}
       />
     );
-  } else if (selectedStation) {
+  } else if (kind === "route") {
+    body = (
+      <RoutePanel
+        from={route.from ? (stationById.get(route.from) ?? null) : null}
+        to={route.to ? (stationById.get(route.to) ?? null) : null}
+        mode={route.mode}
+        result={routeResult}
+        lines={lines}
+        stationById={stationById}
+        onSwap={() => dispatchRoute({ type: "swap" })}
+        onMode={(mode) => dispatchRoute({ type: "mode", mode })}
+        onClear={() => dispatchRoute({ type: "clear" })}
+      />
+    );
+  } else if (kind === "station" && selectedStation) {
     body = (
       <StationPanel
         station={selectedStation}
         lines={lines}
         onClose={closeStation}
+        onRouteFrom={() => startRoute("from")}
+        onRouteTo={() => startRoute("to")}
+        routeBlock={routabilityReason(
+          selectedStation,
+          isRoutable(routeGraph, selectedStation.id),
+          selectedYear,
+          currentYear,
+        )}
+        onBackToToday={() => setSelectedYear(null)}
       />
     );
   } else {
