@@ -40,6 +40,7 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   theme_to_dark: { th: "โหมดมืด", en: "Dark map" },
   theme_to_light: { th: "โหมดสว่าง", en: "Light map" },
   station_labels: { th: "ป้ายสถานี", en: "Station labels" },
+  route_animation: { th: "แอนิเมชันเส้นทาง", en: "Route animation" },
   nearest_station: { th: "สถานีใกล้สุด", en: "Nearest" },
   geolocate_denied: {
     th: "ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง",
