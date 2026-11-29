@@ -124,7 +124,7 @@ const ROUTE_DIM_OPACITY = 0.25;
 
 // Long enough to read as the route travelling from origin to destination,
 // short enough that nobody waits for it.
-const ROUTE_DRAW_MS = 700;
+const ROUTE_DRAW_MS = 1000;
 
 // Desktop panel footprint (432px + 16px inset each side) plus breathing room,
 // and the half-raised phone sheet's share of the map height. On a phone the
