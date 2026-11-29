@@ -238,3 +238,18 @@ export const TrashIcon = ({ size = 18 }: P) => (
     <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />
   </svg>
 );
+
+// What's new: approximate travel time.
+export const ClockIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);
+
+// What's new: the "new" sparkle on the station panel's pill.
+export const SparkleIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 3.5 13.6 9a3 3 0 0 0 2 2l5.4 1.6-5.4 1.6a3 3 0 0 0-2 2L12 21.5 10.4 16a3 3 0 0 0-2-2L3 12.5 8.4 11a3 3 0 0 0 2-2Z" />
+  </svg>
+);

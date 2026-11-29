@@ -64,6 +64,9 @@ import {
 } from "../lib/stationLabel";
 import { StationLabelsToggle } from "./StationLabelsToggle";
 import { SwitchRow } from "./SwitchRow";
+import { WhatsNew } from "./WhatsNew";
+import { SparkleIcon } from "./icons";
+import { hasSeenWhatsNew, markWhatsNewSeen } from "../lib/whatsNew";
 import type { Line } from "schema";
 import type { FeatureCollection, Point, LineString } from "geojson";
 import type { StationWithStatus } from "../lib/types";
@@ -148,6 +151,18 @@ export function HomeClient({
   // Deliberately not persisted: every visit starts with the animation on, and
   // turning it off lasts for this page only.
   const [animateRoute, setAnimateRoute] = useState(true);
+  // What's new: unknown until the browser is read (avoids a flash of the
+  // pill for people who already opened it), then a per-browser flag.
+  const [whatsNewSeen, setWhatsNewSeen] = useState<boolean | null>(null);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  useEffect(() => {
+    setWhatsNewSeen(hasSeenWhatsNew(window.localStorage));
+  }, []);
+  const openWhatsNew = useCallback(() => {
+    setWhatsNewOpen(true);
+    setWhatsNewSeen(true);
+    markWhatsNewSeen(window.localStorage);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-color-scheme: light)");
@@ -660,6 +675,7 @@ export function HomeClient({
           currentYear,
         )}
         onBackToToday={() => setSelectedYear(currentYear)}
+        onWhatsNew={whatsNewSeen === false ? openWhatsNew : null}
       />
     );
   } else {
@@ -707,6 +723,12 @@ export function HomeClient({
               on={animateRoute}
               onChange={setAnimateRoute}
             />
+            <button type="button" className="row" onClick={openWhatsNew}>
+              <span className="row-main row-title">
+                {t("whats_new_title", lang)}
+              </span>
+              <SparkleIcon />
+            </button>
             <SelectionRingColorPicker
               theme={theme}
               color={selectionRingColors[theme]}
@@ -796,6 +818,7 @@ export function HomeClient({
       >
         {body}
       </Sheet>
+      {whatsNewOpen && <WhatsNew onClose={() => setWhatsNewOpen(false)} />}
     </LangContext.Provider>
   );
 }

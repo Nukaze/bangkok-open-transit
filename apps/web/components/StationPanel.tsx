@@ -10,7 +10,14 @@ import { t, type Lang } from "../lib/i18n";
 import { formatDataDate } from "../lib/buildInfo";
 import { ReportErrorButton } from "./ReportErrorButton";
 import { LineLogo } from "./LineLogo";
-import { CloseIcon, LinkIcon, RouteEndIcon, RouteStartIcon } from "./icons";
+import {
+  ChevronIcon,
+  CloseIcon,
+  LinkIcon,
+  RouteEndIcon,
+  RouteStartIcon,
+  SparkleIcon,
+} from "./icons";
 
 // Status and structure copy lives in the i18n dictionary as
 // `status_<status>` / `structure_<structure>`; the badge carries this app's
@@ -28,6 +35,7 @@ export function StationPanel({
   onRouteTo,
   routeBlock,
   onBackToToday,
+  onWhatsNew,
 }: {
   station: StationWithStatus;
   lines: Line[];
@@ -37,6 +45,8 @@ export function StationPanel({
   // Why this station cannot be a route end right now; null when it can.
   routeBlock: RouteBlock;
   onBackToToday: () => void;
+  /** Opens What's new; null once this browser has seen it. */
+  onWhatsNew: (() => void) | null;
 }) {
   const lang = useLang();
   const [copied, setCopied] = useState(false);
@@ -130,6 +140,13 @@ export function StationPanel({
         {t(`status_${station.status}`, lang)}
       </span>
 
+      {onWhatsNew && (
+        <button type="button" className="whats-new-pill" onClick={onWhatsNew}>
+          <SparkleIcon size={14} />
+          {t("whats_new_pill", lang)}
+          <ChevronIcon size={14} />
+        </button>
+      )}
       <div className="route-actions">
         <button
           type="button"

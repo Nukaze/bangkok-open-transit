@@ -186,6 +186,43 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
     th: "ตามตารางเดินรถ",
     en: "From the published timetable",
   },
+  whats_new_title: { th: "มีอะไรใหม่", en: "What's new" },
+  whats_new_pill: {
+    th: "ใหม่ · หาเส้นทางระหว่างสถานีได้แล้ว",
+    en: "New · Plan a route between stations",
+  },
+  whats_new_route: {
+    th: "หาเส้นทาง จากสถานีไปสถานี",
+    en: "Routes between stations",
+  },
+  whats_new_route_body: {
+    th: "แตะ ต้นทาง ที่สถานีหนึ่ง แล้วเลือกปลายทางบนแผนที่หรือค้นหา",
+    en: "Tap From on one station, then pick the destination on the map or by search",
+  },
+  whats_new_modes: {
+    th: "ผ่านสถานีน้อยสุด หรือเปลี่ยนสายน้อยสุด",
+    en: "Fewest stops or fewest changes",
+  },
+  whats_new_modes_body: {
+    th: "สลับโหมดได้ในการ์ดเส้นทาง",
+    en: "Switch between them on the route card",
+  },
+  whats_new_eta: { th: "เวลาเดินทางโดยประมาณ", en: "Approximate travel time" },
+  whats_new_eta_body: {
+    th: "จากตารางเดินรถเมื่อมีข้อมูล นอกนั้นประมาณจากความเร็วเฉลี่ย",
+    en: "From the published timetable where there is one, otherwise estimated",
+  },
+  whats_new_edit: { th: "เปลี่ยนต้นทางหรือปลายทาง", en: "Change one end" },
+  whats_new_edit_body: {
+    th: "แตะถังขยะเพื่อเลือกสถานีใหม่ หรือ × เพื่อปิดเส้นทาง",
+    en: "Tap the bin to pick another station, or × to close the route",
+  },
+  whats_new_share: { th: "แชร์เส้นทาง", en: "Share a route" },
+  whats_new_share_body: {
+    th: "ส่งลิงก์ที่เปิดแล้วเห็นเส้นทางเดียวกัน",
+    en: "Send a link that opens the same route",
+  },
+  whats_new_done: { th: "เข้าใจแล้ว", en: "Got it" },
   route_unset_from: { th: "ล้างต้นทาง", en: "Clear origin" },
   route_unset_to: { th: "ล้างปลายทาง", en: "Clear destination" },
   route_same_station: {

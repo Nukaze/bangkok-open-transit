@@ -154,16 +154,17 @@ spec. **Planned** = in SPEC.md, not built.
 
 ### 4.4 Trust and openness
 
-| Feature               | Status  | Notes                                                                                                        | Code                                               |
-| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| Dataset download page | Shipped | JSON, GeoJSON, CSV at `/download`                                                                            | `app/download/page.tsx`                            |
-| Report an error       | Shipped | Opens a prefilled GitHub issue for the station                                                               | `ReportErrorButton.tsx`                            |
-| Last verified date    | Shipped | Shown in the station panel                                                                                   | `StationPanel.tsx`                                 |
-| Thai / English UI     | Shipped | Language picker in Map settings with flags; per-language fonts                                               | `LanguagePicker.tsx`, `lib/i18n.ts`, `lib/lang.ts` |
-| Build info footer     | Shipped | Data verified date and build commit                                                                          | `BuildInfo.tsx`, `lib/buildInfo.ts`                |
-| View counter          | Shipped | "views · today" in the footer, isolated Supabase stats project, skips the developer's own machine (ADR 0002) | `VisitCounter.tsx`                                 |
-| BETA marker           | Shipped | BETA pill beside the brand                                                                                   | `HomeClient.tsx`, `MobileBrand.tsx`                |
-| Offline (PWA)         | Planned | SPEC 1.10, for use underground                                                                               |                                                    |
+| Feature               | Status  | Notes                                                                                                                                                                   | Code                                               |
+| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Dataset download page | Shipped | JSON, GeoJSON, CSV at `/download`                                                                                                                                       | `app/download/page.tsx`                            |
+| Report an error       | Shipped | Opens a prefilled GitHub issue for the station                                                                                                                          | `ReportErrorButton.tsx`                            |
+| Last verified date    | Shipped | Shown in the station panel                                                                                                                                              | `StationPanel.tsx`                                 |
+| Thai / English UI     | Shipped | Language picker in Map settings with flags; per-language fonts                                                                                                          | `LanguagePicker.tsx`, `lib/i18n.ts`, `lib/lang.ts` |
+| Build info footer     | Shipped | Data verified date and build commit                                                                                                                                     | `BuildInfo.tsx`, `lib/buildInfo.ts`                |
+| View counter          | Shipped | "views · today" in the footer, isolated Supabase stats project, skips the developer's own machine (ADR 0002)                                                            | `VisitCounter.tsx`                                 |
+| BETA marker           | Shipped | BETA pill beside the brand                                                                                                                                              | `HomeClient.tsx`, `MobileBrand.tsx`                |
+| What's new            | Shipped | Pill above a station's route buttons until opened once (per browser), plus a Map settings row; a short list of the route planner features, opened on tap, never on load | `WhatsNew.tsx`, `lib/whatsNew.ts`                  |
+| Offline (PWA)         | Planned | SPEC 1.10, for use underground                                                                                                                                          |                                                    |
 
 ---
 
