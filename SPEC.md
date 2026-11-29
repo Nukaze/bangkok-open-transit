@@ -227,17 +227,17 @@ Only start this once Phase 1 has real users.
 | 5.4 | Fare calculation        | Cross-operator fares are genuinely complex  |
 | 5.5 | Public API              | Only if there is real demand                |
 | 5.6 | Other Thai cities       | Realistically 10+ years away                |
-| 5.7 | Reference route planner | Idea, see below                             |
+| 5.7 | Reference route planner | P1 shipped, see below                       |
 
-**5.7 Reference route planner (idea).** A demonstration of the network graph,
+**5.7 Reference route planner (P1 shipped).** A demonstration of the network graph,
 not a competitor to Google. Break down into a spec and ADR when it starts.
 
-| Step | Scope                                                                                                           | Data needed                                       |
-| ---- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| P1   | Pick origin and destination, highlight the route, dim the rest; fewest stops; fewest interchanges; alternatives | Already in the dataset                            |
-| P2   | Time-travel routing: the best route as of any date (`filterAsOf` before routing)                                | Already in the dataset                            |
-| P3   | Estimated travel time, labelled as an estimate                                                                  | Segment run time, transfer walk time (schema ADR) |
-| P4   | Cheapest route, with 5.4                                                                                        | Temporal, sourced fare rules (schema ADR)         |
+| Step | Scope                                                                                                                                | Data needed                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| P1   | Shipped (PR #54): pick origin and destination, highlight the route, dim the rest; fewest stops; fewest changes. Alternatives not yet | Already in the dataset                            |
+| P2   | Time-travel routing: the best route as of any date (`filterAsOf` before routing)                                                     | Already in the dataset                            |
+| P3   | Estimated travel time, labelled as an estimate                                                                                       | Segment run time, transfer walk time (schema ADR) |
+| P4   | Cheapest route, with 5.4                                                                                                             | Temporal, sourced fare rules (schema ADR)         |
 
 Model each node as a (station, line) pair so interchanges are explicit,
 costed edges. Route in the browser: the graph is small and the public site
