@@ -11,7 +11,7 @@ contributors and for the AI coding agents they work with.
 | How to build and run locally           | [README.md](../README.md) |
 | Proposed and accepted design decisions | [adr/](adr/README.md)     |
 
-Last reviewed against `feat/route-planner` at PR #54 (2026-11-29). When you ship a
+Last reviewed against `main` at PR #54 (2026-11-29). When you ship a
 user-visible feature, update the tables below in the same PR.
 
 ---
