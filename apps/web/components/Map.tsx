@@ -1387,36 +1387,41 @@ export function Map({
       syncSelectionRing(map);
     });
 
-    map.on("load", () => {
-      // Station selection: clicking a station point notifies
-      // the parent with the station's id (from GeoJSON `properties.id`, per
-      // `assembleNetwork`'s geojson output); the parent looks up the full
-      // `Station` record for `StationPanel`, since geojson properties stay
-      // minimal per CLAUDE.md 2.5 and never carry the full entity. Reading
-      // through the ref (rather than closing over the `onStationClick` prop
-      // directly) means this listener, registered once at init, always
-      // calls the latest handler even though the init effect never re-runs.
-      //
-      // Bound to the badge layer as well as the dot: the dot shrank to sit
-      // inside a badge, so a click on the visible badge's edge would
-      // otherwise miss. Badges hidden by collision or by the labels toggle
-      // are not rendered and so never answer the hit test - the dot does.
-      map.on("click", STATION_HIT_LAYER_IDS, (e) => {
-        // While labels fade out they are still laid out at falling opacity
-        // and still answer hit tests; once the toggle is off, only a dot
-        // counts, so a click on the space a fading badge filled does nothing.
-        const hit = e.features?.find(
-          (f) => showStationLabelsRef.current || f.layer.id === "stations",
-        );
-        const id = hit?.properties?.id;
-        if (typeof id === "string") onStationClickRef.current?.(id);
-      });
-      map.on("mouseenter", STATION_HIT_LAYER_IDS, () => {
-        map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", STATION_HIT_LAYER_IDS, () => {
-        map.getCanvas().style.cursor = "";
-      });
+    // Station selection: clicking a station point notifies
+    // the parent with the station's id (from GeoJSON `properties.id`, per
+    // `assembleNetwork`'s geojson output); the parent looks up the full
+    // `Station` record for `StationPanel`, since geojson properties stay
+    // minimal per CLAUDE.md 2.5 and never carry the full entity. Reading
+    // through the ref (rather than closing over the `onStationClick` prop
+    // directly) means this listener, registered once at init, always
+    // calls the latest handler even though the init effect never re-runs.
+    //
+    // Registered now, not on `load`: `load` waits for a render with no
+    // pending style change, and a deep-linked selection starts the pulse
+    // loop (a paint change every frame) before the first such render, so
+    // `load` never fired and stations ignored every hover and click. Layer
+    // delegated listeners skip layers that do not exist yet, so binding
+    // before `style.load` adds them is safe.
+    //
+    // Bound to the badge layer as well as the dot: the dot shrank to sit
+    // inside a badge, so a click on the visible badge's edge would
+    // otherwise miss. Badges hidden by collision or by the labels toggle
+    // are not rendered and so never answer the hit test - the dot does.
+    map.on("click", STATION_HIT_LAYER_IDS, (e) => {
+      // While labels fade out they are still laid out at falling opacity
+      // and still answer hit tests; once the toggle is off, only a dot
+      // counts, so a click on the space a fading badge filled does nothing.
+      const hit = e.features?.find(
+        (f) => showStationLabelsRef.current || f.layer.id === "stations",
+      );
+      const id = hit?.properties?.id;
+      if (typeof id === "string") onStationClickRef.current?.(id);
+    });
+    map.on("mouseenter", STATION_HIT_LAYER_IDS, () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", STATION_HIT_LAYER_IDS, () => {
+      map.getCanvas().style.cursor = "";
     });
 
     mapRef.current = map;
