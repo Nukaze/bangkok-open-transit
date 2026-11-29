@@ -201,7 +201,6 @@ export function HomeClient({
         : null,
     [routeGraph, route.from, route.to, route.mode, routeLocked],
   );
-  // Handed to the map in the next task; computed here so the shape is fixed.
   const mapRoute = useMemo(
     () =>
       routeResult !== null && route.from !== null && route.to !== null
@@ -209,7 +208,6 @@ export function HomeClient({
         : null,
     [routeResult, route.from, route.to],
   );
-  void mapRoute;
   // Dragging the year away from today makes the route meaningless: drop it.
   useEffect(() => {
     if (routeLocked) {
@@ -634,6 +632,7 @@ export function HomeClient({
         networkGeoJson={filteredGeoJson}
         onStationClick={selectFromMap}
         focus={focus}
+        route={mapRoute}
         theme={theme}
         selectedStationId={selectedStation?.id ?? null}
         selectionRingColor={selectionRingColors[theme]}
