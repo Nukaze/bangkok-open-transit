@@ -10,7 +10,7 @@ import { t, type Lang } from "../lib/i18n";
 import { formatDataDate } from "../lib/buildInfo";
 import { ReportErrorButton } from "./ReportErrorButton";
 import { LineLogo } from "./LineLogo";
-import { CloseIcon, LinkIcon } from "./icons";
+import { CloseIcon, LinkIcon, RouteEndIcon, RouteStartIcon } from "./icons";
 
 // Status and structure copy lives in the i18n dictionary as
 // `status_<status>` / `structure_<structure>`; the badge carries this app's
@@ -136,16 +136,20 @@ export function StationPanel({
           className="btn btn-secondary"
           disabled={routeBlock !== null}
           onClick={onRouteFrom}
+          aria-label={t("route_from_here", lang)}
         >
-          {t("route_from_here", lang)}
+          <RouteStartIcon />
+          {t("route_from_label", lang)}
         </button>
         <button
           type="button"
           className="btn btn-secondary"
           disabled={routeBlock !== null}
           onClick={onRouteTo}
+          aria-label={t("route_to_here", lang)}
         >
-          {t("route_to_here", lang)}
+          <RouteEndIcon />
+          {t("route_to_label", lang)}
         </button>
       </div>
       {routeBlock !== null && (

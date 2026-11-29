@@ -70,6 +70,10 @@ interface OverlayColors {
   nameTh: string;
   nameEn: string;
   halo: string;
+  /** Route start ring; matches the panel's `--accent` token. */
+  routeStart: string;
+  /** Route destination pin; matches the panel's `--close` token. */
+  routeEnd: string;
 }
 const OVERLAY_COLORS: Record<MapTheme, OverlayColors> = {
   light: {
@@ -81,6 +85,8 @@ const OVERLAY_COLORS: Record<MapTheme, OverlayColors> = {
     nameTh: "#111827",
     nameEn: "#4b5563",
     halo: "#ffffff",
+    routeStart: "#007aff",
+    routeEnd: "#c2413f",
   },
   dark: {
     suspended: "#6b7280",
@@ -91,6 +97,8 @@ const OVERLAY_COLORS: Record<MapTheme, OverlayColors> = {
     nameTh: "#f1f5f9",
     nameEn: "#94a3b8",
     halo: "#0b1220",
+    routeStart: "#0a84ff",
+    routeEnd: "#f2787a",
   },
 };
 
@@ -192,7 +200,7 @@ function buildRouteCollection(
   }
   const segments = new Set(route.segmentIds);
   const stops = new Set(route.stationIds);
-  const endpoints = new Set(route.endpointIds);
+  const [origin, destination] = route.endpointIds;
   const interchanges = new Set(route.interchangeIds);
   const features: Feature<Point | LineString>[] = [];
   for (const f of collection.features) {
@@ -201,11 +209,14 @@ function buildRouteCollection(
     if (f.geometry.type === "LineString" && segments.has(id)) {
       features.push(f);
     } else if (f.geometry.type === "Point" && stops.has(id)) {
-      const role = endpoints.has(id)
-        ? "endpoint"
-        : interchanges.has(id)
-          ? "interchange"
-          : "via";
+      const role =
+        id === origin
+          ? "origin"
+          : id === destination
+            ? "destination"
+            : interchanges.has(id)
+              ? "interchange"
+              : "via";
       // A hidden line's station has no entry, so `route-stops` falls back to
       // the interchange color via its `coalesce`.
       features.push({
@@ -284,6 +295,45 @@ function setLabelOpacityTransition(
 // alone - including after a theme switch's `setStyle`, which drops every
 // image added at runtime.
 const BADGE_IMAGE_PREFIX = "badge|";
+
+// Destination pin, drawn on demand like the badges: `route-pin|<fill>|<hole>`.
+// The same teardrop as `RouteEndIcon` (icons.tsx), at 2x for sharp edges.
+const ROUTE_PIN_PREFIX = "route-pin|";
+const PIN_W = 36;
+const PIN_H = 46;
+
+function drawRoutePin(
+  fill: string,
+  hole: string,
+): { image: ImageData; options: { pixelRatio: number } } | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = PIN_W;
+  canvas.height = PIN_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const cx = PIN_W / 2;
+  const r = 15;
+  const cy = r + 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, PIN_H - 2);
+  ctx.bezierCurveTo(cx - 3, PIN_H - 12, cx - r, cy + 10, cx - r, cy);
+  ctx.arc(cx, cy, r, Math.PI, 0);
+  ctx.bezierCurveTo(cx + r, cy + 10, cx + 3, PIN_H - 12, cx, PIN_H - 2);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = hole;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = hole;
+  ctx.fill();
+  return {
+    image: ctx.getImageData(0, 0, PIN_W, PIN_H),
+    options: { pixelRatio: 2 },
+  };
+}
 
 // A rounded rectangle drawn at 2x and declared stretchable, so
 // `icon-text-fit` grows it around a 2-character code ("A1"), a 4-character
@@ -744,17 +794,13 @@ function addRouteLayers(
       id: "route-stops",
       type: "circle",
       source: "route",
-      filter: ["==", ["geometry-type"], "Point"],
+      filter: [
+        "all",
+        ["==", ["geometry-type"], "Point"],
+        ["!", ["in", ["get", "role"], ["literal", ["origin", "destination"]]]],
+      ],
       paint: {
-        "circle-radius": [
-          "match",
-          ["get", "role"],
-          "endpoint",
-          9,
-          "interchange",
-          7,
-          4,
-        ],
+        "circle-radius": ["match", ["get", "role"], "interchange", 7, 4],
         "circle-color": [
           "case",
           ["==", ["get", "status"], "suspended"],
@@ -766,6 +812,40 @@ function addRouteLayers(
       },
     },
     "station-names",
+  );
+  // The two ends sit above the labels: the ring circles the station's badge
+  // (transparent inside, so the code stays readable) and the pin stands on
+  // top of the badge rather than over it.
+  map.addLayer(
+    {
+      id: "route-origin",
+      type: "circle",
+      source: "route",
+      filter: ["==", ["get", "role"], "origin"],
+      paint: {
+        "circle-radius": 17,
+        "circle-opacity": 0,
+        "circle-stroke-color": colors.routeStart,
+        "circle-stroke-width": 4,
+      },
+    },
+    "station-selection",
+  );
+  map.addLayer(
+    {
+      id: "route-destination",
+      type: "symbol",
+      source: "route",
+      filter: ["==", ["get", "role"], "destination"],
+      layout: {
+        "icon-image": `${ROUTE_PIN_PREFIX}${colors.routeEnd}|${colors.dotStroke}`,
+        "icon-anchor": "bottom",
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+      paint: { "icon-translate": [0, -9] },
+    },
+    "station-selection",
   );
 }
 
@@ -1320,7 +1400,14 @@ export function Map({
     // satisfies the pending request (v5-to-v6 migration guide) - every badge
     // stayed blank with "Image ... could not be loaded" until this moved.
     map.setMissingStyleImageResolver((id) => {
-      if (!id.startsWith(BADGE_IMAGE_PREFIX) || map.hasImage(id)) return;
+      if (map.hasImage(id)) return;
+      if (id.startsWith(ROUTE_PIN_PREFIX)) {
+        const [fill, hole] = id.slice(ROUTE_PIN_PREFIX.length).split("|");
+        const pin = fill && hole ? drawRoutePin(fill, hole) : null;
+        if (pin) map.addImage(id, pin.image, pin.options);
+        return;
+      }
+      if (!id.startsWith(BADGE_IMAGE_PREFIX)) return;
       const [fill, ring] = id.slice(BADGE_IMAGE_PREFIX.length).split("|");
       if (!fill || !ring) return;
       const badge = drawBadgeImage(fill, ring);

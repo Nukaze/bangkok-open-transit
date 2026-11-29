@@ -2338,8 +2338,54 @@ a.row:active {
 .route-end {
   grid-column: 1;
   display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.route-end-text {
+  display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+.route-end-mark {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+/* Dotted link from the start ring down to the destination pin, the way a
+   directions panel draws one trip across two rows. */
+.route-end:first-child .route-end-mark::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  height: 14px;
+  border-left: 2px dotted var(--ink-3);
+  translate: -50% 0;
+}
+
+/* Route end colours, shared by the panel buttons and the route card. The
+   map draws the same pair from `OVERLAY_COLORS` (Map.tsx). */
+.route-start-icon {
+  color: var(--accent);
+}
+
+.route-end-icon {
+  color: var(--close);
+  --route-pin-hole: #fff;
+}
+
+/* Icon beside the label in the station panel's route buttons. */
+.route-actions .btn {
+  gap: 8px;
+}
+
+.route-actions .btn:disabled svg {
+  filter: grayscale(1);
 }
 
 .route-end-label {
