@@ -6,6 +6,7 @@ import {
   SegmentSchema,
   RevisionSchema,
   LayoutSchema,
+  TimetableSchema,
 } from "../src/index";
 
 const schemas = {
@@ -14,6 +15,7 @@ const schemas = {
   segment: SegmentSchema,
   revision: RevisionSchema,
   layout: LayoutSchema,
+  timetable: TimetableSchema,
 };
 
 mkdirSync(new URL("../schemas", import.meta.url), { recursive: true });

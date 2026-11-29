@@ -1,0 +1,306 @@
+{
+  "id": "BTS_GREEN_2021_11_01",
+  "line_ids": [
+    "BTS_SUKHUMVIT",
+    "BTS_SILOM"
+  ],
+  "kind": "station_times",
+  "valid_from": "2021-11-01",
+  "valid_to": null,
+  "source_refs": [
+    {
+      "url": "https://www.bts.co.th/pdf/timetable_Green_1nov21.pdf",
+      "title": "BTS SkyTrain Service Information, effective 1 November 2021 (Bangkok Mass Transit System PCL)",
+      "published_at": "2021-11-01"
+    }
+  ],
+  "confidence": "medium",
+  "note": "Run times are differences between consecutive last-train departure times (Sukhumvit: Khu Khot to Kheha; Silom: National Stadium to Bang Wa), one direction only. They include dwell, have whole-minute resolution (up to +-1 min per segment), and come from the last train, which can run faster than daytime trains. Sums over many segments are more reliable than single segments. The last segment of each run (to the terminus) has no departure time and so no run time.",
+  "run_times": [
+    {
+      "segment": "N23__N24",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N22__N23",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N21__N22",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N20__N21",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N19__N20",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N18__N19",
+      "reverse_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N17__N18",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N16__N17",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N15__N16",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N14__N15",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N13__N14",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N12__N13",
+      "reverse_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N11__N12",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N10__N11",
+      "reverse_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N9__N10",
+      "reverse_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N8__N9",
+      "reverse_seconds": 240,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N8__N7",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N7__N5",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N5__N4",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N4__N3",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N3__N2",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N2__N1",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "N1__CEN",
+      "forward_seconds": 240,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "CEN__E1",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E1__E2",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E2__E3",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E3__E4",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E4__E5",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E5__E6",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E6__E7",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E7__E8",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E8__E9",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E9__E10",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E10__E11",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E11__E12",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E12__E13",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E13__E14",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E14__E15",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E15__E16",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E16__E17",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E17__E18",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E18__E19",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E19__E20",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E20__E21",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "E21__E22",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "W1__CEN",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "CEN__S1",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S1__S2",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S2__S3",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S3__S4",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S4__S5",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S5__S6",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S6__S7",
+      "forward_seconds": 180,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S7__S8",
+      "forward_seconds": 60,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S8__S9",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S9__S10",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    },
+    {
+      "segment": "S10__S11",
+      "forward_seconds": 120,
+      "basis": "timetable_difference"
+    }
+  ]
+}
