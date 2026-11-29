@@ -148,6 +148,7 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   brand_fold: { th: "ย่อเหลือไอคอน", en: "Show icon only" },
   brand_unfold: { th: "แสดงชื่อ", en: "Show name" },
   route_from_here: { th: "เริ่มจากที่นี่", en: "Route from here" },
+  route_panel: { th: "เส้นทาง", en: "Route" },
   route_to_here: { th: "ไปที่นี่", en: "Route to here" },
   route_mode_stops: { th: "ผ่านสถานีน้อยสุด", en: "Fewest stops" },
   route_mode_interchanges: { th: "เปลี่ยนสายน้อยสุด", en: "Fewest changes" },
@@ -179,6 +180,10 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   },
   route_none: { th: "ไม่พบเส้นทาง", en: "No route found" },
   route_block_not_open: { th: "ยังไม่เปิดให้บริการ", en: "Not open yet" },
+  route_block_not_in_service: {
+    th: "ไม่ได้ให้บริการ",
+    en: "Not in service",
+  },
   route_block_suspended: { th: "งดให้บริการชั่วคราว", en: "Suspended" },
   route_block_other_year: {
     th: "หาเส้นทางได้เฉพาะเครือข่ายปัจจุบัน",

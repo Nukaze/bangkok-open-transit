@@ -162,12 +162,23 @@ function labelOnOpacity(route: MapRoute | null): number | PaintExpression {
 }
 
 // Features of the route layers: the route's segments as lines, its stations
-// as points tagged with how prominently to draw them.
+// as points tagged with how prominently to draw them. `collection` is the
+// unfiltered network: the route ignores the line filter, so it must still
+// draw over hidden lines. `styled` is the filtered collection, used only to
+// borrow each visible station's `ring_color`.
 function buildRouteCollection(
   collection: FeatureCollection<Point | LineString>,
+  styled: FeatureCollection<Point | LineString>,
   route: MapRoute | null,
 ): FeatureCollection<Point | LineString> {
   if (!route) return { type: "FeatureCollection", features: [] };
+  const ringColors = new globalThis.Map<string, unknown>();
+  for (const f of styled.features) {
+    const id: unknown = f.properties?.id;
+    if (f.geometry.type === "Point" && typeof id === "string") {
+      ringColors.set(id, f.properties?.ring_color);
+    }
+  }
   const segments = new Set(route.segmentIds);
   const stops = new Set(route.stationIds);
   const endpoints = new Set(route.endpointIds);
@@ -184,7 +195,16 @@ function buildRouteCollection(
         : interchanges.has(id)
           ? "interchange"
           : "via";
-      features.push({ ...f, properties: { ...f.properties, role } });
+      // A hidden line's station has no entry, so `route-stops` falls back to
+      // the interchange color via its `coalesce`.
+      features.push({
+        ...f,
+        properties: {
+          ...f.properties,
+          role,
+          ...(ringColors.has(id) ? { ring_color: ringColors.get(id) } : {}),
+        },
+      });
     }
   }
   return { type: "FeatureCollection", features };
@@ -683,13 +703,14 @@ function addRouteLayers(
   map: maplibregl.Map,
   theme: MapTheme,
   collection: FeatureCollection<Point | LineString>,
+  styled: FeatureCollection<Point | LineString>,
   route: MapRoute | null,
 ): void {
   if (map.getSource("route")) return;
   const colors = OVERLAY_COLORS[theme];
   map.addSource("route", {
     type: "geojson",
-    data: buildRouteCollection(collection, route),
+    data: buildRouteCollection(collection, styled, route),
   });
   map.addLayer(
     {
@@ -739,6 +760,7 @@ function addRouteLayers(
 
 export function Map({
   networkGeoJson,
+  routeSourceGeoJson,
   onStationClick,
   theme = "light",
   selectedStationId = null,
@@ -750,6 +772,8 @@ export function Map({
   route = null,
 }: {
   networkGeoJson: FeatureCollection<Point | LineString>;
+  /** Unfiltered network the route is drawn from (it ignores the line filter). */
+  routeSourceGeoJson: FeatureCollection<Point | LineString>;
   onStationClick?: (id: string) => void;
   theme?: MapTheme;
   selectedStationId?: string | null;
@@ -786,6 +810,7 @@ export function Map({
   // the protocol on top of itself.
   const onStationClickRef = useRef(onStationClick);
   const networkGeoJsonRef = useRef(networkGeoJson);
+  const routeSourceGeoJsonRef = useRef(routeSourceGeoJson);
   const themeRef = useRef(theme);
   const selectedStationIdRef = useRef(selectedStationId);
   const selectionRingColorRef = useRef(selectionRingColor);
@@ -801,6 +826,7 @@ export function Map({
   onUserLocationRef.current = onUserLocation;
   onGeolocateErrorRef.current = onGeolocateError;
   networkGeoJsonRef.current = networkGeoJson;
+  routeSourceGeoJsonRef.current = routeSourceGeoJson;
   selectedStationIdRef.current = selectedStationId;
   selectionRingColorRef.current = selectionRingColor;
   showStationLabelsRef.current = showStationLabels;
@@ -953,7 +979,11 @@ export function Map({
     if (!source) return;
     const current = routeRef.current;
     const active = current !== null;
-    const collection = buildRouteCollection(networkGeoJsonRef.current, current);
+    const collection = buildRouteCollection(
+      routeSourceGeoJsonRef.current,
+      networkGeoJsonRef.current,
+      current,
+    );
     source.setData(collection);
 
     if (map.getLayer("segments")) {
@@ -1017,7 +1047,7 @@ export function Map({
     // `syncRoute` reads the route through `routeRef`; it is recreated each
     // render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, networkGeoJson]);
+  }, [route, routeSourceGeoJson, networkGeoJson]);
 
   // Selection ring follow: re-filters the `station-selection` layer (added in
   // `addNetworkLayers`) to the newly selected station, or back to matching
@@ -1248,6 +1278,7 @@ export function Map({
       addRouteLayers(
         map,
         themeRef.current,
+        routeSourceGeoJsonRef.current,
         networkGeoJsonRef.current,
         routeRef.current,
       );

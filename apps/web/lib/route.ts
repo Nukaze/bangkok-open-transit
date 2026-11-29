@@ -12,7 +12,8 @@ export function todayBangkok(now: Date = new Date()): string {
   return BANGKOK_DATE.format(now);
 }
 
-export type RouteBlock = "not_open" | "suspended" | "other_year" | null;
+export type RouteBlock =
+  "not_open" | "not_in_service" | "suspended" | "other_year" | null;
 
 // The router only knows today's network, so any other selected year locks it.
 export function routeLockedForYear(
@@ -32,6 +33,8 @@ export function routabilityReason(
 ): RouteBlock {
   if (routeLockedForYear(selectedYear, currentYear)) return "other_year";
   if (station.status === "suspended") return "suspended";
+  // A cancelled station will never open, so "not open yet" would mislead.
+  if (station.status === "cancelled") return "not_in_service";
   if (!routable) return "not_open";
   return null;
 }

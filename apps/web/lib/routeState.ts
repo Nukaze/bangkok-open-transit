@@ -69,8 +69,10 @@ export function toMapRoute(
   result: RouteResult,
   from: string,
   to: string,
-): MapRoute {
+): MapRoute | null {
   const { legs } = result;
+  // From === To yields no legs; highlighting nothing would only dim the map.
+  if (legs.length === 0) return null;
   const stationIds = new Set<string>();
   const interchangeIds = new Set<string>();
   const segmentIds: string[] = [];

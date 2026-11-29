@@ -42,6 +42,18 @@ describe("routabilityReason", () => {
     );
   });
 
+  it("returns not_in_service for a cancelled station", () => {
+    expect(routabilityReason(station("cancelled"), false, 2026, 2026)).toBe(
+      "not_in_service",
+    );
+  });
+
+  it("returns not_open for a planned station", () => {
+    expect(routabilityReason(station("planned"), false, 2026, 2026)).toBe(
+      "not_open",
+    );
+  });
+
   it("returns null for a routable station", () => {
     expect(
       routabilityReason(station("operational"), true, null, 2026),

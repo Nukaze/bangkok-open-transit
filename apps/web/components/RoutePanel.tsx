@@ -121,7 +121,7 @@ export function RoutePanel({
   }
 
   return (
-    <article className="fade-in" aria-label={t("route_from_here", lang)}>
+    <article className="fade-in" aria-label={t("route_panel", lang)}>
       <div className="route-ends">
         {endRow(t("route_from_label", lang), from)}
         {endRow(t("route_to_label", lang), to)}

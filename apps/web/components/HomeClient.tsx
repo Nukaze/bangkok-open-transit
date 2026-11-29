@@ -154,9 +154,12 @@ export function HomeClient({
   // network the map showed before this feature existed) until this effect
   // resolves the visitor's actual current year after mount.
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  // One year source (Bangkok calendar) for the slider max, the back-to-today
+  // target and the route lock, so they cannot disagree around New Year.
+  const currentYear = useMemo(() => Number(todayBangkok().slice(0, 4)), []);
   useEffect(() => {
-    setSelectedYear(new Date().getFullYear());
-  }, []);
+    setSelectedYear(currentYear);
+  }, [currentYear]);
 
   // The earliest year any station's line membership began - the slider's
   // lower bound. Derived from data rather than hardcoded so a future earlier
@@ -176,11 +179,10 @@ export function HomeClient({
   // year queries as of today rather than a not-yet-arrived year-end.
   const selectedDate = useMemo(() => {
     if (selectedYear === null) return null;
-    const currentYear = new Date().getFullYear();
     return selectedYear === currentYear
-      ? new Date().toISOString().slice(0, 10)
+      ? todayBangkok()
       : `${selectedYear}-12-31`;
-  }, [selectedYear]);
+  }, [selectedYear, currentYear]);
 
   // Route planner. The router only knows today's network, so its graph is
   // built once for today (Bangkok date) and any other selected year locks it.
@@ -188,7 +190,6 @@ export function HomeClient({
   // Why the last pick was refused (closed or planned station); transient,
   // cleared by the next successful pick or a clear.
   const [routeNote, setRouteNote] = useState<RouteBlock>(null);
-  const currentYear = useMemo(() => Number(todayBangkok().slice(0, 4)), []);
   const routeLocked = routeLockedForYear(selectedYear, currentYear);
   const routeGraph = useMemo(
     () => buildRouteGraph(stations, segments, todayBangkok()),
@@ -559,7 +560,7 @@ export function HomeClient({
           selectedYear,
           currentYear,
         )}
-        onBackToToday={() => setSelectedYear(null)}
+        onBackToToday={() => setSelectedYear(currentYear)}
       />
     );
   } else {
@@ -619,7 +620,7 @@ export function HomeClient({
           <YearSelector
             year={selectedYear}
             minYear={minYear}
-            maxYear={new Date().getFullYear()}
+            maxYear={currentYear}
             onChange={setSelectedYear}
           />
         )}
@@ -642,6 +643,7 @@ export function HomeClient({
     <LangContext.Provider value={lang}>
       <NetworkMap
         networkGeoJson={filteredGeoJson}
+        routeSourceGeoJson={networkGeoJson}
         onStationClick={selectFromMap}
         focus={focus}
         route={mapRoute}

@@ -97,18 +97,18 @@ describe("toMapRoute", () => {
   };
 
   it("collects segments in order and endpoints as [from, to]", () => {
-    const m = toMapRoute(result, "A", "D2");
+    const m = toMapRoute(result, "A", "D2")!;
     expect(m.segmentIds).toEqual(["A__B", "B__C", "C2__D"]);
     expect(m.endpointIds).toEqual(["A", "D2"]);
   });
 
   it("collects all leg stations, deduped", () => {
-    const m = toMapRoute(result, "A", "D2");
+    const m = toMapRoute(result, "A", "D2")!;
     expect(m.stationIds).toEqual(["A", "B", "C", "C2", "D", "D2"]);
   });
 
   it("marks both sides of every change, deduped", () => {
-    const m = toMapRoute(result, "A", "D2");
+    const m = toMapRoute(result, "A", "D2")!;
     expect(m.interchangeIds).toEqual(["C", "C2", "D", "D2"]);
   });
 
@@ -117,8 +117,14 @@ describe("toMapRoute", () => {
       { legs: result.legs.slice(0, 1), stops: 2, interchanges: 0 },
       "A",
       "C",
-    );
+    )!;
     expect(m.interchangeIds).toEqual([]);
+  });
+
+  it("returns null when there are no legs (from === to)", () => {
+    expect(toMapRoute({ legs: [], stops: 0, interchanges: 0 }, "A", "A")).toBe(
+      null,
+    );
   });
 });
 
