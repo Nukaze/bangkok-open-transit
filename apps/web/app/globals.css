@@ -2522,3 +2522,25 @@ a.row:active {
   color: var(--ink-2);
   font-size: 14px;
 }
+
+/* Approximate travel time under the route summary (ADR 0003 2.7). */
+.route-eta {
+  margin: -4px 0 12px;
+}
+
+.route-eta-time {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-eta-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.route-eta-note a {
+  color: inherit;
+}

@@ -47,6 +47,7 @@ import {
   routeLockedForYear,
   todayBangkok,
 } from "../lib/route";
+import { estimateRoute, lineSpeeds, type EtaSegment } from "../lib/eta";
 import {
   INITIAL_ROUTE,
   isRouteActive,
@@ -93,15 +94,28 @@ const PEEK_SHARE = 0.15;
 const DETENTS_BROWSING: readonly Detent[] = ["full", "peek"];
 const DETENTS_CARD: readonly Detent[] = ["full", "half", "peek"];
 
+/** network.json's short timetable list (ADR 0003 2.6). */
+export interface TimetableSummary {
+  id: string;
+  kind: string;
+  line_ids: string[];
+  valid_from: string;
+  valid_to: string | null;
+  confidence: string;
+  source: { title: string; url: string };
+}
+
 export function HomeClient({
   stations,
   lines,
   segments,
+  timetables,
   networkGeoJson,
 }: {
   stations: StationWithStatus[];
   lines: Line[];
-  segments: RouteSegment[];
+  segments: (RouteSegment & EtaSegment)[];
+  timetables: TimetableSummary[];
   networkGeoJson: FeatureCollection<Point | LineString>;
 }) {
   const [activeLineIds, setActiveLineIds] = useState(
@@ -213,6 +227,27 @@ export function HomeClient({
         ? findRoute(routeGraph, route.from, route.to, route.mode)
         : null,
     [routeGraph, route.from, route.to, route.mode, routeLocked],
+  );
+  // Approximate travel time (ADR 0003 2.7): sourced run times where the
+  // dataset has them, modelled from line speeds elsewhere.
+  const speeds = useMemo(() => lineSpeeds(segments, lines), [segments, lines]);
+  const segmentById = useMemo(
+    () => new Map(segments.map((s) => [s.id, s])),
+    [segments],
+  );
+  const eta = useMemo(
+    () =>
+      routeResult && routeResult.legs.length > 0
+        ? estimateRoute(routeResult, segmentById, speeds)
+        : null,
+    [routeResult, segmentById, speeds],
+  );
+  const etaTimetable = useMemo(
+    () =>
+      eta && !eta.estimated
+        ? (timetables.find((t) => t.id === eta.timetables[0]) ?? null)
+        : null,
+    [eta, timetables],
   );
   const mapRoute = useMemo(
     () =>
@@ -589,6 +624,8 @@ export function HomeClient({
         to={route.to ? (stationById.get(route.to) ?? null) : null}
         mode={route.mode}
         result={routeResult}
+        eta={eta}
+        etaTimetable={etaTimetable}
         lines={lines}
         stationById={stationById}
         onSwap={() => dispatchRoute({ type: "swap" })}

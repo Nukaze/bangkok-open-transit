@@ -2,10 +2,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HomeClient } from "../components/HomeClient";
-import type { Line } from "schema";
+import type { Line, Segment } from "schema";
+import { lineLengthMeters, type Position } from "geo-utils";
 import type { RouteSegment } from "network-graph";
 import type { FeatureCollection, Point, LineString } from "geojson";
 import type { StationWithStatus } from "../lib/types";
+import type { EtaSegment } from "../lib/eta";
+import type { TimetableSummary } from "../components/HomeClient";
 
 // This page stays a Server Component (no 'use client') so it can load the
 // build artifacts with `fs` at build time, then hands the parsed data down
@@ -58,18 +61,39 @@ const networkData = JSON.parse(
 ) as {
   stations: StationWithStatus[];
   lines: Line[];
-  segments: RouteSegment[];
+  segments: Segment[];
+  timetables: TimetableSummary[];
 };
+
+const stationCoord = new Map(
+  networkData.stations.map((s) => [
+    s.id,
+    [s.coords.geo.lon, s.coords.geo.lat] as Position,
+  ]),
+);
 
 // Only the fields the router reads: segment geometry already ships in
 // networkGeoJson, so repeating it here would bloat the page payload.
-const segments: RouteSegment[] = networkData.segments.map((s) => ({
-  id: s.id,
-  line: s.line,
-  from_station: s.from_station,
-  to_station: s.to_station,
-  validity: s.validity,
-}));
+// Plus, for the travel-time estimate (lib/eta.ts), each segment's length and
+// its sourced run time if the dataset has one. Length uses the traced line,
+// or the straight chord the map also falls back to.
+const segments: (RouteSegment & EtaSegment)[] = networkData.segments.map(
+  (s) => {
+    const coords = (s.geometry?.coordinates as Position[] | undefined) ?? [
+      stationCoord.get(s.from_station)!,
+      stationCoord.get(s.to_station)!,
+    ];
+    return {
+      id: s.id,
+      line: s.line,
+      from_station: s.from_station,
+      to_station: s.to_station,
+      validity: s.validity,
+      length_m: Math.round(lineLengthMeters(coords)),
+      ...(s.run_time && { run_time: s.run_time }),
+    };
+  },
+);
 
 export default function HomePage() {
   return (
@@ -77,6 +101,7 @@ export default function HomePage() {
       stations={networkData.stations}
       lines={networkData.lines}
       segments={segments}
+      timetables={networkData.timetables}
       networkGeoJson={networkGeoJson}
     />
   );
