@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MilestoneSchema } from "./station";
+import { JourneyTimeSchema } from "./timetable";
 
 export const LineSchema = z.object({
   id: z.string().regex(/^[A-Z]+_[A-Z]+$/, "Line id must be {OPERATOR}_{COLOR}"),
@@ -12,5 +13,7 @@ export const LineSchema = z.object({
   milestones: z.array(MilestoneSchema),
   confidence: z.enum(["high", "medium", "low"]),
   last_verified_at: z.string().date(),
+  // ADR 0003: stated end-to-end times, merged at build from timetables.
+  journey_times: z.array(JourneyTimeSchema).optional(),
 });
 export type Line = z.infer<typeof LineSchema>;

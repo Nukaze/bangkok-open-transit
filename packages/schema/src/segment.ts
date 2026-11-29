@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MilestoneSchema } from "./station";
+import { RunTimeSchema } from "./timetable";
 
 /** [lon, lat], GeoJSON axis order. */
 export const PositionSchema = z.tuple([
@@ -50,6 +51,9 @@ export const SegmentSchema = z
     milestones: z.array(MilestoneSchema),
     confidence: z.enum(["high", "medium", "low"]),
     last_verified_at: z.string().date(),
+    // ADR 0003: merged at build from data/source/timetables; absent means
+    // unknown, never estimated.
+    run_time: RunTimeSchema.optional(),
   })
   .refine((s) => s.id === `${s.from_station}__${s.to_station}`, {
     message: "Segment id must equal {from_station}__{to_station}",

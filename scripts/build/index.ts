@@ -1,7 +1,13 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
-import { StationSchema, LineSchema, SegmentSchema } from "schema";
+import {
+  StationSchema,
+  LineSchema,
+  SegmentSchema,
+  TimetableSchema,
+} from "schema";
 import { assembleNetwork } from "./assemble";
 import { stationsToCsv } from "./to-csv";
+import { applyTimetables, summariseTimetables } from "./timetables";
 
 function readEntities<T>(dir: URL, parse: (raw: unknown) => T): T[] {
   let files: string[] = [];
@@ -43,11 +49,32 @@ function main() {
       ...(overrideById.get(entity.id) ?? {}),
     }));
 
-  const { network, geojson } = assembleNetwork(
-    applyOverrides(stations),
-    applyOverrides(lines),
-    applyOverrides(segments),
+  // ADR 0003: published timetables, merged as of the build date.
+  const timetables = readEntities(new URL("timetables/", sourceDir), (raw) =>
+    TimetableSchema.parse(raw),
   );
+  const timed = applyTimetables(
+    applyOverrides(segments),
+    applyOverrides(lines),
+    timetables,
+    // Bangkok's calendar date (CLAUDE.md 6: display Asia/Bangkok): a
+    // timetable that takes effect today must count on a build run before
+    // 07:00 Bangkok time, when the UTC date is still yesterday.
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(
+      new Date(),
+    ),
+  );
+
+  const assembled = assembleNetwork(
+    applyOverrides(stations),
+    timed.lines,
+    timed.segments,
+  );
+  const network = {
+    ...assembled.network,
+    timetables: summariseTimetables(timetables),
+  };
+  const { geojson } = assembled;
 
   mkdirSync(distDir, { recursive: true });
   writeFileSync(new URL("network.json", distDir), JSON.stringify(network));
