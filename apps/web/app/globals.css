@@ -2634,22 +2634,12 @@ a.row:active {
 }
 
 /* "New" badge under the theme button: visible from the first frame, even
-   with the sheet at its peek. Gone once "Don't show again" is ticked. */
+   with the sheet at its peek; gone once "Don't show again" is ticked. It
+   carries the theme button's `.fab` class (size, glass, border, shadow), so
+   the two always match; only the amber word and dot are its own. */
 .whats-new-badge {
   position: relative;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  /* Same glass and size as the theme button above it; amber marks "new". */
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--shadow-float);
   color: var(--beta);
-  cursor: pointer;
 }
 
 .whats-new-badge-text {

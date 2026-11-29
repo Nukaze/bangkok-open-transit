@@ -811,7 +811,7 @@ export function HomeClient({
         {whatsNewDismissed === false && (
           <button
             type="button"
-            className="whats-new-badge"
+            className="fab whats-new-badge"
             onClick={openWhatsNew}
             aria-label={t("whats_new_title", lang)}
           >
