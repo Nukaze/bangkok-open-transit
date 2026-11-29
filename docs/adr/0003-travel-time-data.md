@@ -2,7 +2,7 @@
 
 | Field    | Value                                                     |
 | -------- | --------------------------------------------------------- |
-| Status   | **Proposed**                                              |
+| Status   | **Accepted**                                              |
 | Date     | 2026-11-30                                                |
 | Deciders | Project owner                                             |
 | Scope    | Schema (`Segment`, `Line`, new `Timetable`), data, router |

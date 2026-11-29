@@ -13,4 +13,4 @@ accepted; a later ADR supersedes it instead.
 | ------------------------------------------- | -------------------------------------------- | -------- |
 | [0001](0001-multi-region-and-multi-mode.md) | Multi-region, multi-country and multi-mode   | Proposed |
 | [0002](0002-visit-counter.md)               | View counter in an isolated Supabase project | Accepted |
-| [0003](0003-travel-time-data.md)            | Travel time data, and room for fares         | Proposed |
+| [0003](0003-travel-time-data.md)            | Travel time data, and room for fares         | Accepted |
