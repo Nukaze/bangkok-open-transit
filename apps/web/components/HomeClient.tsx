@@ -13,6 +13,7 @@ import {
 import dynamic from "next/dynamic";
 import {
   buildRouteGraph,
+  exploreRoute,
   findRoute,
   isRoutable,
   type RouteSegment,
@@ -257,13 +258,16 @@ export function HomeClient({
     () => buildRouteGraph(stations, segments, todayBangkok()),
     [stations, segments],
   );
-  const routeResult = useMemo(
+  // `exploreRoute` is `findRoute` plus the settle trace the map replays as
+  // the exploration wave; memoized so a re-render does not replay it.
+  const routeSearch = useMemo(
     () =>
       route.from !== null && route.to !== null && !routeLocked
-        ? findRoute(routeGraph, route.from, route.to, route.mode)
+        ? exploreRoute(routeGraph, route.from, route.to, route.mode)
         : null,
     [routeGraph, route.from, route.to, route.mode, routeLocked],
   );
+  const routeResult = routeSearch?.result ?? null;
   // Approximate travel time (ADR 0003 2.7): sourced run times where the
   // dataset has them, modelled from line speeds elsewhere.
   const speeds = useMemo(() => lineSpeeds(segments, lines), [segments, lines]);
@@ -287,10 +291,13 @@ export function HomeClient({
   );
   const mapRoute = useMemo(
     () =>
-      routeResult !== null && route.from !== null && route.to !== null
-        ? toMapRoute(routeResult, route.from, route.to)
+      routeSearch?.result && route.from !== null && route.to !== null
+        ? (() => {
+            const base = toMapRoute(routeSearch.result, route.from, route.to);
+            return base && { ...base, explored: routeSearch.settled };
+          })()
         : null,
-    [routeResult, route.from, route.to],
+    [routeSearch, route.from, route.to],
   );
   // Dragging the year away from today makes the route meaningless: drop it.
   useEffect(() => {

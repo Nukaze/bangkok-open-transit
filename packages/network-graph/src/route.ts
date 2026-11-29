@@ -41,7 +41,7 @@ export interface RouteGraph {
   readonly nodesByStation: Map<string, string[]>;
 }
 
-type Cost = [number, number];
+export type Cost = [number, number];
 
 const nodeKey = (station: string, line: string) => `${station}|${line}`;
 
@@ -124,11 +124,56 @@ export function isRoutable(graph: RouteGraph, stationId: string): boolean {
 
 const compare = (a: Cost, b: Cost) => a[0] - b[0] || a[1] - b[1];
 
+/**
+ * One node fixed by the search, in the order Dijkstra settled it. Each entry
+ * is final when recorded, so the entries form the shortest-path tree grown so
+ * far: `parent` always appears earlier in the trace.
+ */
+export interface SettledNode {
+  station: string;
+  line: string;
+  /** Segment ridden into this node; null for a seed or an interchange walk. */
+  segment: string | null;
+  /** Station of the node this one was reached from; null for a seed. */
+  parent: string | null;
+  cost: Cost;
+}
+
+export interface RouteExploration {
+  result: RouteResult | null;
+  settled: SettledNode[];
+}
+
 export function findRoute(
   graph: RouteGraph,
   fromId: string,
   toId: string,
   mode: RouteMode,
+): RouteResult | null {
+  return search(graph, fromId, toId, mode, null);
+}
+
+/**
+ * Same search as `findRoute`, plus every node it settled on the way, so the
+ * map can replay how far the search had to look before it found the route.
+ */
+export function exploreRoute(
+  graph: RouteGraph,
+  fromId: string,
+  toId: string,
+  mode: RouteMode,
+): RouteExploration {
+  const settled: SettledNode[] = [];
+  const result = search(graph, fromId, toId, mode, settled);
+  return { result, settled };
+}
+
+function search(
+  graph: RouteGraph,
+  fromId: string,
+  toId: string,
+  mode: RouteMode,
+  trace: SettledNode[] | null,
 ): RouteResult | null {
   if (!isRoutable(graph, fromId) || !isRoutable(graph, toId)) return null;
   if (fromId === toId) return { legs: [], stops: 0, interchanges: 0 };
@@ -158,9 +203,21 @@ export function findRoute(
     if (current === null) return null;
     done.add(current);
     const node = graph.nodes.get(current)!;
+    const base = dist.get(current)!;
+    // Recorded on settle, not on relax: a relaxed edge can still be
+    // superseded, a settled one cannot.
+    if (trace) {
+      const via = prev.get(current);
+      trace.push({
+        station: node.station,
+        line: node.line,
+        segment: via?.segment ?? null,
+        parent: via ? graph.nodes.get(via.from)!.station : null,
+        cost: [base[0], base[1]],
+      });
+    }
     if (node.station === toId) return buildResult(graph, prev, current);
 
-    const base = dist.get(current)!;
     for (const edge of graph.edges.get(current)!) {
       if (done.has(edge.to)) continue;
       const step = edge.segment === null ? changeCost : rideCost;

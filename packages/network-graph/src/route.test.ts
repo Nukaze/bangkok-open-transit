@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRouteGraph,
+  exploreRoute,
   findRoute,
   isRoutable,
   type RouteSegment,
@@ -228,5 +229,96 @@ describe("findRoute", () => {
       "stops",
     );
     expect(reversed).toEqual(first);
+  });
+});
+
+describe("exploreRoute", () => {
+  const stations = [
+    st("A", ["L1", "L2"]),
+    st("B", ["L1"]),
+    st("C", ["L1"]),
+    st("D", ["L1"]),
+    st("E", ["L1", "L3"]),
+    st("F", ["L2", "L3"]),
+  ];
+  const segments = [
+    seg("A", "B", "L1"),
+    seg("B", "C", "L1"),
+    seg("C", "D", "L1"),
+    seg("D", "E", "L1"),
+    seg("A", "F", "L2"),
+    seg("F", "E", "L3"),
+  ];
+  const g = graphOf(stations, segments);
+  const cmp = (a: [number, number], b: [number, number]) =>
+    a[0] - b[0] || a[1] - b[1];
+
+  for (const mode of ["stops", "interchanges"] as const) {
+    it(`returns the same result as findRoute (${mode})`, () => {
+      expect(exploreRoute(g, "A", "E", mode).result).toEqual(
+        findRoute(g, "A", "E", mode),
+      );
+    });
+
+    it(`settles in non-decreasing cost and ends at the destination (${mode})`, () => {
+      const { settled } = exploreRoute(g, "A", "E", mode);
+      for (let i = 1; i < settled.length; i++) {
+        expect(cmp(settled[i - 1]!.cost, settled[i]!.cost)).toBeLessThanOrEqual(
+          0,
+        );
+      }
+      expect(settled.at(-1)?.station).toBe("E");
+    });
+
+    it(`forms a tree: every parent was settled earlier (${mode})`, () => {
+      const { settled } = exploreRoute(g, "A", "E", mode);
+      const seen = new Set<string>();
+      for (const node of settled) {
+        if (node.parent === null) {
+          expect(node.station).toBe("A");
+          expect(node.cost).toEqual([0, 0]);
+          expect(node.segment).toBeNull();
+        } else {
+          expect(seen.has(node.parent)).toBe(true);
+        }
+        seen.add(node.station);
+      }
+    });
+  }
+
+  it("starts with the origin's seed nodes", () => {
+    const { settled } = exploreRoute(g, "A", "E", "stops");
+    expect(settled.slice(0, 2).map((n) => [n.station, n.line])).toEqual([
+      ["A", "L1"],
+      ["A", "L2"],
+    ]);
+  });
+
+  it("records the ridden segment for ride edges only", () => {
+    const { settled } = exploreRoute(g, "A", "E", "stops");
+    const b = settled.find((n) => n.station === "B");
+    expect(b).toMatchObject({ segment: "A__B", parent: "A", line: "L1" });
+    // F|L3 is entered by walking across F, so it carries no segment.
+    const fL3 = settled.find((n) => n.station === "F" && n.line === "L3");
+    expect(fL3).toMatchObject({ segment: null, parent: "F" });
+  });
+
+  it("is deterministic across input order", () => {
+    const first = exploreRoute(g, "A", "E", "stops").settled;
+    const reversed = exploreRoute(
+      graphOf([...stations].reverse(), [...segments].reverse()),
+      "A",
+      "E",
+      "stops",
+    ).settled;
+    expect(reversed).toEqual(first);
+  });
+
+  it("traces nothing for an unroutable or same-station query", () => {
+    expect(exploreRoute(g, "A", "NOPE", "stops")).toEqual({
+      result: null,
+      settled: [],
+    });
+    expect(exploreRoute(g, "A", "A", "stops").settled).toEqual([]);
   });
 });
