@@ -553,9 +553,17 @@ export function HomeClient({
         onSwap={() => dispatchRoute({ type: "swap" })}
         onMode={(mode) => dispatchRoute({ type: "mode", mode })}
         note={routeNote}
+        onUnset={(end) => {
+          dispatchRoute({ type: "unset", end });
+          setRouteNote(null);
+        }}
+        // × closes the route the way it closes a station card: everything
+        // goes, including the station the route was started from, and the
+        // sheet drops back to the peek.
         onClear={() => {
           dispatchRoute({ type: "clear" });
           setRouteNote(null);
+          closeStation();
         }}
       />
     );

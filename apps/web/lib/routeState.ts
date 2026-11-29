@@ -12,6 +12,7 @@ export type RouteAction =
   | { type: "to"; id: string }
   | { type: "swap" }
   | { type: "mode"; mode: RouteMode }
+  | { type: "unset"; end: "from" | "to" }
   | { type: "clear" };
 
 export const INITIAL_ROUTE: RouteState = {
@@ -35,6 +36,10 @@ export function routeReducer(
       return { ...state, from: state.to, to: state.from };
     case "mode":
       return { ...state, mode: action.mode };
+    // One end only, from its row's bin: the other end stays, and the next
+    // map tap or search pick fills the gap (`pickEnd`).
+    case "unset":
+      return { ...state, [action.end]: null };
     // Mode is a preference, not part of the trip, so it survives a clear.
     case "clear":
       return { ...state, from: null, to: null };

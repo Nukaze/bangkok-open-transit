@@ -16,6 +16,7 @@ import {
   RouteEndIcon,
   RouteStartIcon,
   SwapVerticalIcon,
+  TrashIcon,
 } from "./icons";
 
 export function RoutePanel({
@@ -28,6 +29,7 @@ export function RoutePanel({
   onSwap,
   onMode,
   note,
+  onUnset,
   onClear,
 }: {
   from: StationWithStatus | null;
@@ -41,6 +43,9 @@ export function RoutePanel({
   onMode: (mode: RouteMode) => void;
   // Transient reason the last picked station was refused as a route end.
   note: RouteBlock;
+  /** Removes one end, from its row's bin. */
+  onUnset: (end: "from" | "to") => void;
+  /** Closes the whole route, from the card's corner ×. */
   onClear: () => void;
 }) {
   const lang = useLang();
@@ -50,27 +55,55 @@ export function RoutePanel({
     return station ? names(station, lang).primary : id;
   };
 
+  // The next map tap or search pick fills the first empty end (`pickEnd`),
+  // so that row says what to do and is marked as the one waiting.
+  const waiting = from === null ? "from" : to === null ? "to" : null;
   const endRow = (
-    label: string,
+    end: "from" | "to",
     station: StationWithStatus | null,
     icon: ReactNode,
   ) => (
-    <div className="route-end">
+    <div
+      className="route-end"
+      data-waiting={waiting === end ? "true" : undefined}
+    >
       <span className="route-end-mark">{icon}</span>
       <span className="route-end-text">
-        <span className="route-end-label">{label}</span>
+        <span className="route-end-label">
+          {t(end === "from" ? "route_from_label" : "route_to_label", lang)}
+        </span>
         <span className="route-end-name">
-          {station ? names(station, lang).primary : "-"}
+          {station
+            ? names(station, lang).primary
+            : waiting === end
+              ? t("route_pick_hint", lang)
+              : "-"}
         </span>
       </span>
+      {station && (
+        <button
+          type="button"
+          className="route-unset"
+          aria-label={t(
+            end === "from" ? "route_unset_from" : "route_unset_to",
+            lang,
+          )}
+          title={t(
+            end === "from" ? "route_unset_from" : "route_unset_to",
+            lang,
+          )}
+          onClick={() => onUnset(end)}
+        >
+          <TrashIcon />
+        </button>
+      )}
     </div>
   );
 
   let status: ReactNode = null;
-  if (from === null) {
-    status = <p className="empty">{t("route_pick_origin", lang)}</p>;
-  } else if (to === null) {
-    status = <p className="empty">{t("route_pick_destination", lang)}</p>;
+  if (from === null || to === null) {
+    // The empty row already says how to fill it.
+    status = null;
   } else if (from.id === to.id) {
     status = <p className="empty">{t("route_same_station", lang)}</p>;
   } else if (result === null) {
@@ -137,8 +170,8 @@ export function RoutePanel({
   return (
     <article className="fade-in" aria-label={t("route_panel", lang)}>
       <div className="route-ends">
-        {endRow(t("route_from_label", lang), from, <RouteStartIcon />)}
-        {endRow(t("route_to_label", lang), to, <RouteEndIcon />)}
+        {endRow("from", from, <RouteStartIcon />)}
+        {endRow("to", to, <RouteEndIcon />)}
         <button
           type="button"
           className="btn btn-secondary route-swap"
@@ -148,8 +181,8 @@ export function RoutePanel({
         >
           <SwapVerticalIcon />
         </button>
-        {/* Top corner, like the station panel's close: on a phone the sheet
-            opens at half height, where a footer button sits below the fold. */}
+        {/* Top corner, like the station panel's close: × closes the card here
+            too, and on a phone it stays in reach at any sheet height. */}
         <button
           type="button"
           className="icon-btn station-close route-clear"

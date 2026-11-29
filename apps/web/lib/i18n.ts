@@ -173,8 +173,12 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   },
   route_swap: { th: "สลับต้นทางปลายทาง", en: "Swap" },
   route_clear: { th: "ล้างเส้นทาง", en: "Clear route" },
-  route_pick_destination: { th: "เลือกสถานีปลายทาง", en: "Pick a destination" },
-  route_pick_origin: { th: "เลือกสถานีต้นทาง", en: "Pick an origin" },
+  route_pick_hint: {
+    th: "แตะสถานีบนแผนที่ หรือค้นหา",
+    en: "Tap a station on the map, or search",
+  },
+  route_unset_from: { th: "ล้างต้นทาง", en: "Clear origin" },
+  route_unset_to: { th: "ล้างปลายทาง", en: "Clear destination" },
   route_same_station: {
     th: "ต้นทางและปลายทางเป็นสถานีเดียวกัน",
     en: "Origin and destination are the same station",

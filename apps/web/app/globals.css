@@ -2347,6 +2347,35 @@ a.row:active {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
+}
+
+/* The empty end the next map tap or search will fill. */
+.route-end[data-waiting] .route-end-name {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 14px;
+  white-space: normal;
+}
+
+/* Removes one end. A small bin, but a full 44px thumb target. */
+.route-unset {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.route-unset:active {
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .route-end-mark {
