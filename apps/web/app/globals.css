@@ -2357,7 +2357,11 @@ a.row:active {
 .route-swap {
   grid-column: 2;
   grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
   height: 40px;
+  padding: 0;
 }
 
 /* The shared segmented control sizes for short labels; route modes are long. */
@@ -2367,8 +2371,16 @@ a.row:active {
 }
 
 .route-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 0;
   padding: 0 8px;
+}
+
+.route-mode button svg {
+  flex: none;
 }
 
 .segmented[data-value="second"]::before {

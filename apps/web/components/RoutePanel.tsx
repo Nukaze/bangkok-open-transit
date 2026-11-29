@@ -9,6 +9,7 @@ import { names, useLang } from "../lib/lang";
 import { t } from "../lib/i18n";
 import type { RouteBlock } from "../lib/route";
 import { LineLogo } from "./LineLogo";
+import { FewestChangesIcon, FewestStopsIcon, SwapVerticalIcon } from "./icons";
 
 export function RoutePanel({
   from,
@@ -127,9 +128,11 @@ export function RoutePanel({
         <button
           type="button"
           className="btn btn-secondary route-swap"
+          aria-label={t("route_swap", lang)}
+          title={t("route_swap", lang)}
           onClick={onSwap}
         >
-          {t("route_swap", lang)}
+          <SwapVerticalIcon />
         </button>
       </div>
 
@@ -143,6 +146,7 @@ export function RoutePanel({
           aria-pressed={mode === "stops"}
           onClick={() => onMode("stops")}
         >
+          <FewestStopsIcon />
           {t("route_mode_stops", lang)}
         </button>
         <button
@@ -150,6 +154,7 @@ export function RoutePanel({
           aria-pressed={mode === "interchanges"}
           onClick={() => onMode("interchanges")}
         >
+          <FewestChangesIcon />
           {t("route_mode_interchanges", lang)}
         </button>
       </div>
