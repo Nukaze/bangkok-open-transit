@@ -34,7 +34,12 @@ import { YearSelector } from "./YearSelector";
 import { SelectionRingColorPicker } from "./SelectionRingColorPicker";
 import { NearestStationChip } from "./NearestStationChip";
 import { nearestStations } from "../lib/nearest-station";
-import { getStationIdFromUrl, buildStationDeepLink } from "../lib/deep-link";
+import {
+  buildRouteDeepLink,
+  buildStationDeepLink,
+  getRouteFromUrl,
+  getStationIdFromUrl,
+} from "../lib/deep-link";
 import { isValidAt } from "../lib/asOf";
 import {
   type RouteBlock,
@@ -258,6 +263,23 @@ export function HomeClient({
   // Remembers which station the link opened, so the map flies to it (below).
   const deepLinkIdRef = useRef<string | null>(null);
   useEffect(() => {
+    // A shared route (`?from=&to=&mode=`) opens the route card directly.
+    // Both ends must exist and be open today; otherwise the link falls back
+    // to the plain map rather than a half-filled or impossible route.
+    const shared = getRouteFromUrl(window.location.href);
+    if (
+      shared &&
+      stationById.has(shared.from) &&
+      stationById.has(shared.to) &&
+      isRoutable(routeGraph, shared.from) &&
+      isRoutable(routeGraph, shared.to)
+    ) {
+      dispatchRoute({ type: "from", id: shared.from });
+      dispatchRoute({ type: "to", id: shared.to });
+      dispatchRoute({ type: "mode", mode: shared.mode });
+      setDetent("half");
+      return;
+    }
     const stationId = getStationIdFromUrl(window.location.href);
     if (stationId) {
       const station = stationById.get(stationId);
@@ -266,7 +288,26 @@ export function HomeClient({
         setSelectedStation(station);
       }
     }
-  }, [stationById]);
+  }, [stationById, routeGraph]);
+
+  // URL write for routes: a finished route is the shareable state, so its
+  // link replaces the station one; an unfinished or cleared route hands the
+  // URL back to the selected station (or the bare map). Skips the first
+  // run so the read above sees the link the page was opened with.
+  const urlSyncReadyRef = useRef(false);
+  useEffect(() => {
+    if (!urlSyncReadyRef.current) {
+      urlSyncReadyRef.current = true;
+      return;
+    }
+    const next =
+      route.from && route.to
+        ? buildRouteDeepLink(route.from, route.to, route.mode)
+        : selectedStation
+          ? buildStationDeepLink(selectedStation.id)
+          : window.location.pathname;
+    window.history.replaceState(null, "", next);
+  }, [route.from, route.to, route.mode, selectedStation]);
 
   // The line filter has to branch on geometry: a station Point is visible when
   // any line it serves is active, whereas a segment LineString carries its own
