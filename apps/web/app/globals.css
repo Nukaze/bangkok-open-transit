@@ -2649,14 +2649,15 @@ a.row:active {
   line-height: 1;
 }
 
-/* Notification dot, the usual "something new here" mark. */
+/* Notification dot, the usual "something new here" mark. It sits on the
+   rim, not inside: further in, it covers the tone mark of "ใหม่". */
 .whats-new-badge::after {
   content: "";
   position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 9px;
-  height: 9px;
+  top: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--beta);
   box-shadow: 0 0 0 2px var(--surface-glass);
