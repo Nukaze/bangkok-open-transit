@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import type { RouteSegment } from "network-graph";
 import { StationPanel } from "./StationPanel";
 import { LineFilter } from "./LineFilter";
 import { StationSearchField, StationSearchResults } from "./StationSearch";
@@ -69,6 +70,7 @@ export function HomeClient({
 }: {
   stations: StationWithStatus[];
   lines: Line[];
+  segments: RouteSegment[];
   networkGeoJson: FeatureCollection<Point | LineString>;
 }) {
   const [activeLineIds, setActiveLineIds] = useState(

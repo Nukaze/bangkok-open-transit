@@ -147,6 +147,34 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   build_commit: { th: "บิลด์ {commit}", en: "Build {commit}" },
   brand_fold: { th: "ย่อเหลือไอคอน", en: "Show icon only" },
   brand_unfold: { th: "แสดงชื่อ", en: "Show name" },
+  route_from_here: { th: "เริ่มจากที่นี่", en: "Route from here" },
+  route_to_here: { th: "ไปที่นี่", en: "Route to here" },
+  route_mode_stops: { th: "ผ่านสถานีน้อยสุด", en: "Fewest stops" },
+  route_mode_interchanges: { th: "เปลี่ยนสายน้อยสุด", en: "Fewest changes" },
+  route_summary: {
+    th: "{stops} สถานี · เปลี่ยนสาย {changes} ครั้ง",
+    en: "{stops} stops · {changes} changes",
+  },
+  route_change_at: { th: "เปลี่ยนสายที่ {station}", en: "Change at {station}" },
+  route_ride: {
+    th: "นั่ง {line} {stops} สถานี",
+    en: "Ride {line} for {stops} stops",
+  },
+  route_swap: { th: "สลับต้นทางปลายทาง", en: "Swap" },
+  route_clear: { th: "ล้างเส้นทาง", en: "Clear route" },
+  route_pick_destination: { th: "เลือกสถานีปลายทาง", en: "Pick a destination" },
+  route_pick_origin: { th: "เลือกสถานีต้นทาง", en: "Pick an origin" },
+  route_same_station: {
+    th: "ต้นทางและปลายทางเป็นสถานีเดียวกัน",
+    en: "Origin and destination are the same station",
+  },
+  route_none: { th: "ไม่พบเส้นทาง", en: "No route found" },
+  route_block_not_open: { th: "ยังไม่เปิดให้บริการ", en: "Not open yet" },
+  route_block_suspended: { th: "งดให้บริการชั่วคราว", en: "Suspended" },
+  route_block_other_year: {
+    th: "หาเส้นทางได้เฉพาะเครือข่ายปัจจุบัน",
+    en: "Routing uses today's network",
+  },
 };
 
 export function t(key: string, lang: Lang): string {
