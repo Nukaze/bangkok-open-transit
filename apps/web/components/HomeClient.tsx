@@ -657,7 +657,11 @@ export function HomeClient({
         focus={focus}
         route={mapRoute}
         theme={theme}
-        selectedStationId={selectedStation?.id ?? null}
+        // A drawn route marks its own ends (start ring, destination pin), so
+        // the selection pulse would only stack a second ring on the origin.
+        selectedStationId={
+          mapRoute === null ? (selectedStation?.id ?? null) : null
+        }
         selectionRingColor={selectionRingColors[theme]}
         showStationLabels={showStationLabels}
         animateRoute={animateRoute}

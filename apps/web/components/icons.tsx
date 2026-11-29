@@ -206,3 +206,27 @@ export const FewestChangesIcon = ({ size = 16 }: P) => (
     <path d="M12 12.5V21" strokeDasharray="2.5 3" />
   </svg>
 );
+
+// Route ends. The same pair marks the station panel's buttons, the route
+// card's From/To rows and the route's two ends on the map, so a tap on a
+// button and what lands on the map look alike. Colours come from the
+// `.route-start-icon` / `.route-end-icon` classes (accent / close tokens).
+
+// Where the trip starts: a ring with a centre dot.
+export const RouteStartIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)} className="route-start-icon" strokeWidth={3}>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+// Where the trip ends: a map pin.
+export const RouteEndIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)} className="route-end-icon" stroke="none">
+    <path
+      d="M12 22c-1.5-3.5-7.5-7.5-7.5-12.5a7.5 7.5 0 0 1 15 0C19.5 14.5 13.5 18.5 12 22Z"
+      fill="currentColor"
+    />
+    <circle cx="12" cy="9.5" r="2.8" fill="var(--route-pin-hole)" />
+  </svg>
+);

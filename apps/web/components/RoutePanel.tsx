@@ -13,6 +13,8 @@ import {
   CloseIcon,
   FewestChangesIcon,
   FewestStopsIcon,
+  RouteEndIcon,
+  RouteStartIcon,
   SwapVerticalIcon,
 } from "./icons";
 
@@ -48,11 +50,18 @@ export function RoutePanel({
     return station ? names(station, lang).primary : id;
   };
 
-  const endRow = (label: string, station: StationWithStatus | null) => (
+  const endRow = (
+    label: string,
+    station: StationWithStatus | null,
+    icon: ReactNode,
+  ) => (
     <div className="route-end">
-      <span className="route-end-label">{label}</span>
-      <span className="route-end-name">
-        {station ? names(station, lang).primary : "-"}
+      <span className="route-end-mark">{icon}</span>
+      <span className="route-end-text">
+        <span className="route-end-label">{label}</span>
+        <span className="route-end-name">
+          {station ? names(station, lang).primary : "-"}
+        </span>
       </span>
     </div>
   );
@@ -128,8 +137,8 @@ export function RoutePanel({
   return (
     <article className="fade-in" aria-label={t("route_panel", lang)}>
       <div className="route-ends">
-        {endRow(t("route_from_label", lang), from)}
-        {endRow(t("route_to_label", lang), to)}
+        {endRow(t("route_from_label", lang), from, <RouteStartIcon />)}
+        {endRow(t("route_to_label", lang), to, <RouteEndIcon />)}
         <button
           type="button"
           className="btn btn-secondary route-swap"
