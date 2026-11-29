@@ -124,17 +124,38 @@ schemes are separate temporal rules, never mixed into the base fare.
   confidence). This keeps provenance one hop away without repeating it per
   segment, within the 120 KB budget.
 
-### 2.7 How the site may use it
+### 2.7 The site estimates; the dataset does not
 
-- The router keeps its current modes. A future `fastest` mode sums run times
-  plus a transfer cost; it ships only after interchange times exist.
-- A travel time is **shown only when every segment on the route has a run time
-  and every change has a transfer time.** Otherwise nothing is shown, never a
-  partial sum. Today that means routes on BTS Sukhumvit and Silom without a
-  change.
-- Shown times read "approx. N min", with the timetable's effective date and a
-  link to its source. Fares, when they come, read "full fare", noting that
-  subsidy schemes are not included.
+The owner wants an approximate time on every route now, not only where the
+data is complete. That estimate is computed **in the web app at render time**,
+the way CLAUDE.md 5 allows romanising a Thai name at render time but never at
+write time. Nothing modelled is ever written into the dataset.
+
+The estimator, per route:
+
+| Part of the route              | Time used                                                       |
+| ------------------------------ | --------------------------------------------------------------- |
+| Segment with a `run_time`      | That run time, in the direction ridden                          |
+| Segment without one            | Segment length (from its geometry) / the line's average speed   |
+| Each change (interchange edge) | A fixed 5 min (walk plus wait) until transfer data exists (2.4) |
+
+- **Line average speeds** are model parameters kept in the app's code, each
+  with a comment naming where it comes from: an operator-stated average speed
+  (e.g. BEM's 35 km/h for the Blue and Purple lines), or a line's stated
+  end-to-end time divided by its length (e.g. the SRT red lines), or the BTS
+  timetable's own average for the BTS lines. A line with none of these uses
+  the BTS timetable average, and the code says so.
+- **The 5 min change** is an assumption, named as one in code and in this ADR.
+  Real walks range from a cross-platform change at Siam to a street-level walk
+  at Mo Chit / Chatuchak Park.
+- **Labels:** always "approx. N min", rounded to the nearest minute. When any
+  part of the route came from the model rather than a run time, a second line
+  says the time is partly estimated from average speeds. A fully sourced route
+  links the timetable instead.
+- The router keeps its current modes. A future `fastest` mode may use the same
+  estimator for its cost.
+- Fares, when they come, read "full fare", noting that subsidy schemes are not
+  included. Fares are not estimated by a model.
 
 ## 3. Consequences
 
@@ -143,13 +164,18 @@ schemes are separate temporal rules, never mixed into the base fare.
 - The dataset can say honestly where time data is missing; the gaps table in
   section 1 becomes a to-do list (ask BEM, NBM, EBM, MRTA for timetables; read
   the Gold Line PDF; measure transfer walks).
-- Little is visible on the site at first. That is the cost of not guessing.
+- Every route gets an approximate time from day one, while the dataset keeps
+  only sourced times. As sourced times arrive, routes move from "partly
+  estimated" to timetable-backed without any change to the UI.
+- The estimate can be several minutes off, mostly at changes. The label says
+  so rather than hiding it.
 
 ## 4. Alternatives considered
 
-| Alternative                                       | Why not                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------- |
-| Average speed x segment length for every line     | A computed number with no source; breaks the provenance rule  |
-| Spread end-to-end times over segments by distance | Invents per-segment values; hides that they are not stated    |
-| `source_refs` on every segment's run time         | Repeats one PDF 90 times; payload cost for no extra truth     |
-| Hand-edit run times into `data/source/segments/`  | Not repeatable from the document; source files are write-once |
+| Alternative                                       | Why not                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Store average speed x length as segment run times | A modelled number in the dataset breaks the provenance rule; kept in the app (2.7) instead |
+| Show no time until every line has data            | Leaves most routes without any time for the foreseeable future                             |
+| Spread end-to-end times over segments by distance | Invents per-segment values; hides that they are not stated                                 |
+| `source_refs` on every segment's run time         | Repeats one PDF 90 times; payload cost for no extra truth                                  |
+| Hand-edit run times into `data/source/segments/`  | Not repeatable from the document; source files are write-once                              |
