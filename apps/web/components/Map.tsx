@@ -121,11 +121,16 @@ const LABEL_READY_FALLBACK_MS = 600;
 const ROUTE_DIM_OPACITY = 0.25;
 
 // Desktop panel footprint (432px + 16px inset each side) plus breathing room,
-// and the half-raised phone sheet's share of the map height.
+// and the half-raised phone sheet's share of the map height. On a phone the
+// brand pill and attribution row cover the top, and the map-control row sits
+// just above the sheet, so both get their own clearance or the route's ends
+// land underneath them.
 const ROUTE_FIT_PADDING = {
   desktopLeft: 504,
   edge: 56,
   phoneSheetShare: 0.5,
+  phoneTop: 104,
+  phoneAboveSheet: 84,
 };
 
 type LineOpacity = NonNullable<
@@ -1026,14 +1031,15 @@ export function Map({
     }
     const desktop = window.matchMedia(DESKTOP_QUERY).matches;
     const { height } = map.getContainer().getBoundingClientRect();
-    const { edge, desktopLeft, phoneSheetShare } = ROUTE_FIT_PADDING;
+    const { edge, desktopLeft, phoneSheetShare, phoneTop, phoneAboveSheet } =
+      ROUTE_FIT_PADDING;
     map.fitBounds(bounds, {
       padding: desktop
         ? { top: edge, right: edge, bottom: edge, left: desktopLeft }
         : {
-            top: edge,
+            top: phoneTop,
             right: 24,
-            bottom: Math.round(height * phoneSheetShare) + 24,
+            bottom: Math.round(height * phoneSheetShare) + phoneAboveSheet,
             left: 24,
           },
       maxZoom: 15,

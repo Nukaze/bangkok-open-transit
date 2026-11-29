@@ -9,7 +9,12 @@ import { names, useLang } from "../lib/lang";
 import { t } from "../lib/i18n";
 import type { RouteBlock } from "../lib/route";
 import { LineLogo } from "./LineLogo";
-import { FewestChangesIcon, FewestStopsIcon, SwapVerticalIcon } from "./icons";
+import {
+  CloseIcon,
+  FewestChangesIcon,
+  FewestStopsIcon,
+  SwapVerticalIcon,
+} from "./icons";
 
 export function RoutePanel({
   from,
@@ -134,6 +139,17 @@ export function RoutePanel({
         >
           <SwapVerticalIcon />
         </button>
+        {/* Top corner, like the station panel's close: on a phone the sheet
+            opens at half height, where a footer button sits below the fold. */}
+        <button
+          type="button"
+          className="icon-btn station-close route-clear"
+          aria-label={t("route_clear", lang)}
+          title={t("route_clear", lang)}
+          onClick={onClear}
+        >
+          <CloseIcon size={18} />
+        </button>
       </div>
 
       <div
@@ -167,12 +183,6 @@ export function RoutePanel({
           </p>
         )}
       </section>
-
-      <div className="actions">
-        <button type="button" className="btn btn-primary" onClick={onClear}>
-          {t("route_clear", lang)}
-        </button>
-      </div>
     </article>
   );
 }
