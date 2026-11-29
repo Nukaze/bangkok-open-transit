@@ -2552,6 +2552,32 @@ a.row:active {
   color: inherit;
 }
 
+/* Animation picker at the foot of the route card: a preference, not part of
+   the trip, so it is smaller than the mode control and keeps the neutral
+   raised thumb instead of the accent. */
+.route-anim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.route-anim-label {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.route-anim-picker {
+  flex: none;
+}
+
+.route-anim-picker button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
 .whats-new-backdrop {
   position: fixed;
   inset: 0;

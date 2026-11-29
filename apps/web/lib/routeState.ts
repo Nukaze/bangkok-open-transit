@@ -1,5 +1,5 @@
 // apps/web/lib/routeState.ts
-import type { RouteMode, RouteResult } from "network-graph";
+import type { RouteMode, RouteResult, SettledNode } from "network-graph";
 
 export interface RouteState {
   from: string | null;
@@ -68,6 +68,8 @@ export interface MapRoute {
   stationIds: string[];
   interchangeIds: string[];
   endpointIds: string[];
+  /** Nodes the search settled, in order; replayed as the exploration wave. */
+  explored?: readonly SettledNode[];
 }
 
 export function toMapRoute(

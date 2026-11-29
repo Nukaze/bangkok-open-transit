@@ -17,6 +17,8 @@ import type { Feature, FeatureCollection, Point, LineString } from "geojson";
 import { MapControls } from "./MapControls";
 import type { MapRoute } from "../lib/routeState";
 import { buildRoutePath, drawRoutePath } from "../lib/routeDraw";
+import { buildExploreFeatures } from "../lib/routeExplore";
+import type { RouteAnimationStyle } from "../lib/routeAnimation";
 import type { Position } from "geo-utils";
 import { DESKTOP_QUERY } from "./Sheet";
 
@@ -133,6 +135,14 @@ const ROUTE_DIM_OPACITY = 0.25;
 // Long enough to read as the route travelling from origin to destination,
 // short enough that nobody waits for it.
 const ROUTE_DRAW_MS = 1000;
+
+// Exploration wave before the draw-in: the part of the network the search
+// settled lights up in settle order, then fades once the route is drawn.
+// Wave + draw-in + fade stays near 2 s so nobody waits for the route.
+const ROUTE_EXPLORE_MS = 700;
+const ROUTE_EXPLORE_FADE_MS = 300;
+// Brighter than the dimmed network, quieter than the route itself.
+const ROUTE_EXPLORE_OPACITY = 0.7;
 
 // Desktop panel footprint (432px + 16px inset each side) plus breathing room,
 // and the half-raised phone sheet's share of the map height. On a phone the
@@ -414,6 +424,36 @@ type CirclePaint = NonNullable<
   Extract<maplibregl.AddLayerObject, { type: "circle" }>["paint"]
 >;
 type PaintExpression = Extract<CirclePaint["circle-color"], unknown[]>;
+
+// Explore features are revealed and faded through feature state, never by
+// changing the paint property: a data-driven `setPaintProperty` makes MapLibre
+// re-lay out the source in the worker (`requiresRelayout` in style_layer.ts),
+// which per frame cost a phone most of its frame budget. Feature state only
+// updates the paint buffers.
+const EXPLORE_OPACITY: PaintExpression = [
+  "coalesce",
+  ["feature-state", "opacity"],
+  0,
+];
+
+function setExploreOpacity(
+  map: maplibregl.Map,
+  from: number,
+  to: number,
+  opacity: number,
+): void {
+  for (let id = from; id < to; id++) {
+    map.setFeatureState({ source: "route-explore", id }, { opacity });
+  }
+}
+
+function clearExploreWave(map: maplibregl.Map): void {
+  const source = map.getSource("route-explore") as
+    maplibregl.GeoJSONSource | undefined;
+  if (!source) return;
+  map.removeFeatureState({ source: "route-explore" });
+  source.setData({ type: "FeatureCollection", features: [] });
+}
 
 function selectionFilter(id: string | null): MapFilter {
   return ["==", ["get", "id"], id ?? ""];
@@ -773,6 +813,49 @@ function addRouteLayers(
     type: "geojson",
     data: buildRouteCollection(collection, styled, route),
   });
+  // Exploration wave, under the route so the route always reads on top.
+  // Empty until `syncRoute` plays a wave; a feature stays hidden until its
+  // feature state gives it an opacity.
+  map.addSource("route-explore", {
+    type: "geojson",
+    data: { type: "FeatureCollection", features: [] },
+  });
+  map.addLayer(
+    {
+      id: "route-explore-line",
+      type: "line",
+      source: "route-explore",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": ["get", "color"],
+        "line-width": 3,
+        "line-opacity": EXPLORE_OPACITY,
+      },
+    },
+    "station-names",
+  );
+  map.addLayer(
+    {
+      id: "route-explore-stops",
+      type: "circle",
+      source: "route-explore",
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-radius": 3,
+        "circle-color": [
+          "coalesce",
+          ["get", "explore_color"],
+          colors.interchange,
+        ],
+        "circle-stroke-color": colors.dotStroke,
+        "circle-stroke-width": 1,
+        "circle-opacity": EXPLORE_OPACITY,
+        "circle-stroke-opacity": EXPLORE_OPACITY,
+      },
+    },
+    "station-names",
+  );
   map.addLayer(
     {
       id: "route-line",
@@ -862,6 +945,8 @@ export function Map({
   focus = null,
   route = null,
   animateRoute = true,
+  routeAnimation = "linear",
+  routeReplay = 0,
 }: {
   networkGeoJson: FeatureCollection<Point | LineString>;
   /** Unfiltered network the route is drawn from (it ignores the line filter). */
@@ -883,6 +968,10 @@ export function Map({
   route?: MapRoute | null;
   /** Grow a new route from origin to destination instead of showing it at once. */
   animateRoute?: boolean;
+  /** Draw-in only, or the Dijkstra exploration wave before it. */
+  routeAnimation?: RouteAnimationStyle;
+  /** Changes when the viewer picks a style: replay the shown route in it. */
+  routeReplay?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -935,6 +1024,11 @@ export function Map({
   const routeDrawFrameRef = useRef<number | null>(null);
   const animateRouteRef = useRef(animateRoute);
   animateRouteRef.current = animateRoute;
+  const routeAnimationRef = useRef(routeAnimation);
+  routeAnimationRef.current = routeAnimation;
+  // Segment set the last animation played for. Kept apart from
+  // `fittedRouteKeyRef` so a replay can clear it without refitting the camera.
+  const animatedRouteKeyRef = useRef<string | null>(null);
 
   // Station-labels toggle, animated as one motion: labels fade while the
   // dots resize, both over `LABEL_FADE_MS` (paint transitions set in
@@ -1075,6 +1169,7 @@ export function Map({
     source: maplibregl.GeoJSONSource,
     collection: FeatureCollection<Point | LineString>,
     current: MapRoute,
+    onDone?: () => void,
   ): void {
     const lines = new globalThis.Map<string, Position[]>();
     const lineFeatures = new globalThis.Map<string, Feature<LineString>>();
@@ -1097,6 +1192,7 @@ export function Map({
       : null;
     if (!path || path.total === 0) {
       source.setData(collection);
+      onDone?.();
       return;
     }
 
@@ -1119,7 +1215,97 @@ export function Map({
         }
       }
       source.setData({ type: "FeatureCollection", features });
-      routeDrawFrameRef.current = t < 1 ? requestAnimationFrame(frame) : null;
+      if (t < 1) {
+        routeDrawFrameRef.current = requestAnimationFrame(frame);
+      } else {
+        routeDrawFrameRef.current = null;
+        onDone?.();
+      }
+    };
+    routeDrawFrameRef.current = requestAnimationFrame(frame);
+  }
+
+  // Replays the search before the draw-in: settled segments and stations
+  // appear in settle order over `ROUTE_EXPLORE_MS`, the route then draws in
+  // over them, and the wave fades out. All three phases share
+  // `routeDrawFrameRef`, so any re-sync cancels whichever one is running.
+  function playExploreWave(
+    map: maplibregl.Map,
+    source: maplibregl.GeoJSONSource,
+    collection: FeatureCollection<Point | LineString>,
+    current: MapRoute,
+  ): void {
+    const exploreSource = map.getSource("route-explore") as
+      maplibregl.GeoJSONSource | undefined;
+    const settled = current.explored ?? [];
+    if (!exploreSource || settled.length === 0) {
+      drawRouteIn(source, collection, current);
+      return;
+    }
+    // The unfiltered network, so a hidden line does not punch a hole in the
+    // wave the search really walked through.
+    const segments = new globalThis.Map<string, Feature<LineString>>();
+    const stations = new globalThis.Map<string, Feature<Point>>();
+    for (const f of routeSourceGeoJsonRef.current.features) {
+      const id: unknown = f.properties?.id;
+      if (typeof id !== "string") continue;
+      if (f.geometry.type === "LineString") {
+        segments.set(id, f as Feature<LineString>);
+      } else {
+        stations.set(id, f as Feature<Point>);
+      }
+    }
+    const features = buildExploreFeatures(settled, segments, stations);
+    exploreSource.setData({ type: "FeatureCollection", features });
+    // Only the start ring while the search spreads; the draw-in brings in the
+    // rest, the destination pin last, as it always has.
+    source.setData({
+      type: "FeatureCollection",
+      features: collection.features.filter(
+        (f) => f.properties?.role === "origin",
+      ),
+    });
+
+    const fade = () => {
+      const started = performance.now();
+      const frame = (now: number) => {
+        const t = Math.min(1, (now - started) / ROUTE_EXPLORE_FADE_MS);
+        setExploreOpacity(
+          map,
+          0,
+          features.length,
+          ROUTE_EXPLORE_OPACITY * (1 - t),
+        );
+        if (t < 1) {
+          routeDrawFrameRef.current = requestAnimationFrame(frame);
+        } else {
+          routeDrawFrameRef.current = null;
+          clearExploreWave(map);
+        }
+      };
+      routeDrawFrameRef.current = requestAnimationFrame(frame);
+    };
+
+    // Features are in step order, so each frame only touches the ones the
+    // wave reached since the last frame.
+    let shown = 0;
+    const started = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - started) / ROUTE_EXPLORE_MS);
+      let next = shown;
+      while (
+        next < features.length &&
+        Number(features[next]!.properties?.step) <= t
+      ) {
+        next++;
+      }
+      setExploreOpacity(map, shown, next, ROUTE_EXPLORE_OPACITY);
+      shown = next;
+      if (t < 1) {
+        routeDrawFrameRef.current = requestAnimationFrame(frame);
+      } else {
+        drawRouteIn(source, collection, current, fade);
+      }
     };
     routeDrawFrameRef.current = requestAnimationFrame(frame);
   }
@@ -1146,19 +1332,25 @@ export function Map({
       cancelAnimationFrame(routeDrawFrameRef.current);
       routeDrawFrameRef.current = null;
     }
+    clearExploreWave(map);
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
     if (
       current &&
-      key !== fittedRouteKeyRef.current &&
+      key !== animatedRouteKeyRef.current &&
       animateRouteRef.current &&
       !reduceMotion
     ) {
-      drawRouteIn(source, collection, current);
+      if (routeAnimationRef.current === "dijkstra") {
+        playExploreWave(map, source, collection, current);
+      } else {
+        drawRouteIn(source, collection, current);
+      }
     } else {
       source.setData(collection);
     }
+    animatedRouteKeyRef.current = key;
 
     if (map.getLayer("segments")) {
       map.setPaintProperty("segments", "line-opacity", segmentOpacity(active));
@@ -1222,6 +1414,18 @@ export function Map({
     // render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, routeSourceGeoJson, networkGeoJson]);
+
+  // A style pick replays the shown route; the camera stays where it is.
+  const replayedRef = useRef(routeReplay);
+  useEffect(() => {
+    if (routeReplay === replayedRef.current) return;
+    replayedRef.current = routeReplay;
+    const map = mapRef.current;
+    if (!map) return;
+    animatedRouteKeyRef.current = null;
+    syncRoute(map);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeReplay]);
 
   // Selection ring follow: re-filters the `station-selection` layer (added in
   // `addNetworkLayers`) to the newly selected station, or back to matching
