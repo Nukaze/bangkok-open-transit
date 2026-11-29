@@ -37,12 +37,15 @@ import { nearestStations } from "../lib/nearest-station";
 import { getStationIdFromUrl, buildStationDeepLink } from "../lib/deep-link";
 import { isValidAt } from "../lib/asOf";
 import {
+  type RouteBlock,
   routabilityReason,
   routeLockedForYear,
   todayBangkok,
 } from "../lib/route";
 import {
   INITIAL_ROUTE,
+  isRouteActive,
+  pickEnd,
   routeReducer,
   sheetBody,
   toMapRoute,
@@ -182,6 +185,9 @@ export function HomeClient({
   // Route planner. The router only knows today's network, so its graph is
   // built once for today (Bangkok date) and any other selected year locks it.
   const [route, dispatchRoute] = useReducer(routeReducer, INITIAL_ROUTE);
+  // Why the last pick was refused (closed or planned station); transient,
+  // cleared by the next successful pick or a clear.
+  const [routeNote, setRouteNote] = useState<RouteBlock>(null);
   const currentYear = useMemo(() => Number(todayBangkok().slice(0, 4)), []);
   const routeLocked = routeLockedForYear(selectedYear, currentYear);
   const routeGraph = useMemo(
@@ -206,7 +212,10 @@ export function HomeClient({
   void mapRoute;
   // Dragging the year away from today makes the route meaningless: drop it.
   useEffect(() => {
-    if (routeLocked) dispatchRoute({ type: "clear" });
+    if (routeLocked) {
+      dispatchRoute({ type: "clear" });
+      setRouteNote(null);
+    }
   }, [routeLocked]);
 
   // Stable across re-renders as long as the `stations` prop (loaded once at
@@ -415,12 +424,21 @@ export function HomeClient({
   // (including the both-ends-set case, where the route panel just stays).
   const fillRouteEnd = useCallback(
     (id: string) => {
-      if (route.from === null && route.to === null) return false;
-      if (route.from === null) dispatchRoute({ type: "from", id });
-      else if (route.to === null) dispatchRoute({ type: "to", id });
+      if (!isRouteActive(route)) return false;
+      const station = stationById.get(id);
+      const routable = isRoutable(routeGraph, id);
+      const { action, blocked } = pickEnd(route, id, routable);
+      if (action) {
+        dispatchRoute(action);
+        setRouteNote(null);
+      } else if (blocked && station) {
+        setRouteNote(
+          routabilityReason(station, routable, selectedYear, currentYear),
+        );
+      }
       return true;
     },
-    [route.from, route.to],
+    [route, routeGraph, stationById, selectedYear, currentYear],
   );
 
   // Picked from a list (search results, nearest station): the station may be
@@ -510,7 +528,11 @@ export function HomeClient({
         stationById={stationById}
         onSwap={() => dispatchRoute({ type: "swap" })}
         onMode={(mode) => dispatchRoute({ type: "mode", mode })}
-        onClear={() => dispatchRoute({ type: "clear" })}
+        note={routeNote}
+        onClear={() => {
+          dispatchRoute({ type: "clear" });
+          setRouteNote(null);
+        }}
       />
     );
   } else if (kind === "station" && selectedStation) {

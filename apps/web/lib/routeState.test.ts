@@ -4,6 +4,7 @@ import type { RouteResult } from "network-graph";
 import {
   INITIAL_ROUTE,
   isRouteActive,
+  pickEnd,
   routeReducer,
   sheetBody,
   toMapRoute,
@@ -118,5 +119,38 @@ describe("toMapRoute", () => {
       "C",
     );
     expect(m.interchangeIds).toEqual([]);
+  });
+});
+
+describe("pickEnd", () => {
+  it("fills the empty origin with a routable station", () => {
+    expect(pickEnd({ from: null, to: "B", mode: "stops" }, "A", true)).toEqual({
+      action: { type: "from", id: "A" },
+      blocked: false,
+    });
+  });
+
+  it("fills the empty destination when the origin is set", () => {
+    expect(pickEnd({ from: "A", to: null, mode: "stops" }, "B", true)).toEqual({
+      action: { type: "to", id: "B" },
+      blocked: false,
+    });
+  });
+
+  it("refuses a non-routable station and reports it blocked", () => {
+    expect(pickEnd({ from: "A", to: null, mode: "stops" }, "X", false)).toEqual(
+      { action: null, blocked: true },
+    );
+  });
+
+  it("does nothing when both ends are set", () => {
+    expect(pickEnd({ from: "A", to: "B", mode: "stops" }, "C", true)).toEqual({
+      action: null,
+      blocked: false,
+    });
+    expect(pickEnd({ from: "A", to: "B", mode: "stops" }, "C", false)).toEqual({
+      action: null,
+      blocked: false,
+    });
   });
 });

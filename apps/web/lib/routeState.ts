@@ -91,3 +91,21 @@ export function toMapRoute(
     endpointIds: [from, to],
   };
 }
+
+// Which end a map or search pick fills while a route is being built. A
+// non-routable station never becomes an end: the sheet shows the route panel,
+// so the guarded StationPanel buttons are not there to stop it.
+export function pickEnd(
+  state: RouteState,
+  id: string,
+  routable: boolean,
+): { action: RouteAction | null; blocked: boolean } {
+  if (state.from !== null && state.to !== null) {
+    return { action: null, blocked: false };
+  }
+  if (!routable) return { action: null, blocked: true };
+  return {
+    action: state.from === null ? { type: "from", id } : { type: "to", id },
+    blocked: false,
+  };
+}

@@ -7,6 +7,7 @@ import type { RouteMode, RouteResult } from "network-graph";
 import type { StationWithStatus } from "../lib/types";
 import { names, useLang } from "../lib/lang";
 import { t } from "../lib/i18n";
+import type { RouteBlock } from "../lib/route";
 import { LineLogo } from "./LineLogo";
 
 export function RoutePanel({
@@ -18,6 +19,7 @@ export function RoutePanel({
   stationById,
   onSwap,
   onMode,
+  note,
   onClear,
 }: {
   from: StationWithStatus | null;
@@ -29,6 +31,8 @@ export function RoutePanel({
   stationById: Map<string, StationWithStatus>;
   onSwap: () => void;
   onMode: (mode: RouteMode) => void;
+  // Transient reason the last picked station was refused as a route end.
+  note: RouteBlock;
   onClear: () => void;
 }) {
   const lang = useLang();
@@ -133,7 +137,14 @@ export function RoutePanel({
         </button>
       </div>
 
-      <section className="section">{status}</section>
+      <section className="section">
+        {status}
+        {note !== null && (
+          <p className="route-note" role="status">
+            {t(`route_block_${note}`, lang)}
+          </p>
+        )}
+      </section>
 
       <div className="actions">
         <button type="button" className="btn btn-primary" onClick={onClear}>
