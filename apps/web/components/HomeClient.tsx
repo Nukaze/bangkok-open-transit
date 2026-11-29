@@ -64,6 +64,13 @@ import {
 } from "../lib/stationLabel";
 import { StationLabelsToggle } from "./StationLabelsToggle";
 import { SwitchRow } from "./SwitchRow";
+import { WhatsNew } from "./WhatsNew";
+import {
+  dismissWhatsNew,
+  isWhatsNewDismissed,
+  recordWhatsNewShown,
+  shouldAutoShowWhatsNew,
+} from "../lib/whatsNew";
 import type { Line } from "schema";
 import type { FeatureCollection, Point, LineString } from "geojson";
 import type { StationWithStatus } from "../lib/types";
@@ -148,6 +155,35 @@ export function HomeClient({
   // Deliberately not persisted: every visit starts with the animation on, and
   // turning it off lasts for this page only.
   const [animateRoute, setAnimateRoute] = useState(true);
+  // What's new: unknown until the browser is read (no flash of the badges
+  // for people who dismissed it). It opens on its own once a Bangkok day
+  // until "Don't show again" is ticked, except when the page was opened
+  // through a link (a station or a shared route): that visitor came for
+  // something specific and the sheet would only be in the way.
+  const [whatsNewDismissed, setWhatsNewDismissed] = useState<boolean | null>(
+    null,
+  );
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  useEffect(() => {
+    const store = window.localStorage;
+    setWhatsNewDismissed(isWhatsNewDismissed(store));
+    const params = new URL(window.location.href).searchParams;
+    const viaLink = params.has("station") || params.has("from");
+    if (!viaLink && shouldAutoShowWhatsNew(store, todayBangkok())) {
+      setWhatsNewOpen(true);
+    }
+  }, []);
+  const openWhatsNew = useCallback(() => setWhatsNewOpen(true), []);
+  // "Shown today" is recorded when the sheet is closed, not when it opens:
+  // if the page reloads before anyone closes it, it simply shows again.
+  const closeWhatsNew = useCallback((dontShowAgain: boolean) => {
+    setWhatsNewOpen(false);
+    recordWhatsNewShown(window.localStorage, todayBangkok());
+    if (dontShowAgain) {
+      dismissWhatsNew(window.localStorage);
+      setWhatsNewDismissed(true);
+    }
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-color-scheme: light)");
@@ -660,6 +696,7 @@ export function HomeClient({
           currentYear,
         )}
         onBackToToday={() => setSelectedYear(currentYear)}
+        markNew={whatsNewDismissed === false}
       />
     );
   } else {
@@ -707,6 +744,11 @@ export function HomeClient({
               on={animateRoute}
               onChange={setAnimateRoute}
             />
+            <button type="button" className="row" onClick={openWhatsNew}>
+              <span className="row-main row-title">
+                {t("whats_new_title", lang)}
+              </span>
+            </button>
             <SelectionRingColorPicker
               theme={theme}
               color={selectionRingColors[theme]}
@@ -766,6 +808,19 @@ export function HomeClient({
       <MobileBrand />
       <div className="fab-stack">
         <ThemeToggle theme={theme} onChange={setTheme} />
+        {whatsNewDismissed === false && (
+          <button
+            type="button"
+            className="fab whats-new-badge"
+            onClick={openWhatsNew}
+            aria-label={t("whats_new_title", lang)}
+          >
+            {/* A word, not a sparkle: a sparkle now reads as "AI". */}
+            <span className="whats-new-badge-text">
+              {t("whats_new_badge", lang)}
+            </span>
+          </button>
+        )}
       </div>
       <Sheet
         detent={detent}
@@ -796,6 +851,7 @@ export function HomeClient({
       >
         {body}
       </Sheet>
+      {whatsNewOpen && <WhatsNew onClose={closeWhatsNew} />}
     </LangContext.Provider>
   );
 }

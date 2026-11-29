@@ -238,3 +238,11 @@ export const TrashIcon = ({ size = 18 }: P) => (
     <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />
   </svg>
 );
+
+// What's new: approximate travel time.
+export const ClockIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);

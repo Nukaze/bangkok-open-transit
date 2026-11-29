@@ -28,6 +28,7 @@ export function StationPanel({
   onRouteTo,
   routeBlock,
   onBackToToday,
+  markNew,
 }: {
   station: StationWithStatus;
   lines: Line[];
@@ -37,6 +38,8 @@ export function StationPanel({
   // Why this station cannot be a route end right now; null when it can.
   routeBlock: RouteBlock;
   onBackToToday: () => void;
+  /** Tags the route buttons "New" until What's new is dismissed. */
+  markNew: boolean;
 }) {
   const lang = useLang();
   const [copied, setCopied] = useState(false);
@@ -140,6 +143,11 @@ export function StationPanel({
         >
           <RouteStartIcon />
           {t("route_from_label", lang)}
+          {markNew && (
+            <span className="new-tag" aria-hidden="true">
+              {t("whats_new_badge", lang)}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -150,6 +158,11 @@ export function StationPanel({
         >
           <RouteEndIcon />
           {t("route_to_label", lang)}
+          {markNew && (
+            <span className="new-tag" aria-hidden="true">
+              {t("whats_new_badge", lang)}
+            </span>
+          )}
         </button>
       </div>
       {routeBlock !== null && (
