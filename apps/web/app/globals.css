@@ -2654,25 +2654,40 @@ a.row:active {
 /* "New" badge under the theme button: visible from the first frame, even
    with the sheet at its peek. Gone once "Don't show again" is ticked. */
 .whats-new-badge {
-  align-self: flex-end;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 32px;
-  padding: 0 11px 0 9px;
-  border: 1px solid color-mix(in srgb, var(--beta) 35%, transparent);
-  border-radius: 999px;
-  /* Same glass as the theme button above it; amber marks "new" (the BETA
-     pill's colour) without shouting like a filled button would. */
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  /* Same glass and size as the theme button above it; amber marks "new". */
   background: var(--surface-glass);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--shadow-float);
   color: var(--beta);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
   cursor: pointer;
+}
+
+.whats-new-badge-text {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* Notification dot, the usual "something new here" mark. */
+.whats-new-badge::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--beta);
+  box-shadow: 0 0 0 2px var(--surface-glass);
 }
 
 .whats-new-dismiss {

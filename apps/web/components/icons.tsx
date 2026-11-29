@@ -246,10 +246,3 @@ export const ClockIcon = ({ size = 18 }: P) => (
     <path d="M12 7.5V12l3 2" />
   </svg>
 );
-
-// What's new: the "new" sparkle on the station panel's pill.
-export const SparkleIcon = ({ size = 16 }: P) => (
-  <svg {...base(size)}>
-    <path d="M12 3.5 13.6 9a3 3 0 0 0 2 2l5.4 1.6-5.4 1.6a3 3 0 0 0-2 2L12 21.5 10.4 16a3 3 0 0 0-2-2L3 12.5 8.4 11a3 3 0 0 0 2-2Z" />
-  </svg>
-);

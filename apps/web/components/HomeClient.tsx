@@ -65,7 +65,6 @@ import {
 import { StationLabelsToggle } from "./StationLabelsToggle";
 import { SwitchRow } from "./SwitchRow";
 import { WhatsNew } from "./WhatsNew";
-import { SparkleIcon } from "./icons";
 import {
   dismissWhatsNew,
   isWhatsNewDismissed,
@@ -749,7 +748,6 @@ export function HomeClient({
               <span className="row-main row-title">
                 {t("whats_new_title", lang)}
               </span>
-              <SparkleIcon />
             </button>
             <SelectionRingColorPicker
               theme={theme}
@@ -817,8 +815,10 @@ export function HomeClient({
             onClick={openWhatsNew}
             aria-label={t("whats_new_title", lang)}
           >
-            <SparkleIcon size={14} />
-            {t("whats_new_badge", lang)}
+            {/* A word, not a sparkle: a sparkle now reads as "AI". */}
+            <span className="whats-new-badge-text">
+              {t("whats_new_badge", lang)}
+            </span>
           </button>
         )}
       </div>

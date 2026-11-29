@@ -16,7 +16,6 @@ import {
   LinkIcon,
   RouteEndIcon,
   RouteStartIcon,
-  SparkleIcon,
 } from "./icons";
 
 // Status and structure copy lives in the i18n dictionary as
@@ -142,7 +141,6 @@ export function StationPanel({
 
       {onWhatsNew && (
         <button type="button" className="whats-new-pill" onClick={onWhatsNew}>
-          <SparkleIcon size={14} />
           {t("whats_new_pill", lang)}
           <ChevronIcon size={14} />
         </button>
