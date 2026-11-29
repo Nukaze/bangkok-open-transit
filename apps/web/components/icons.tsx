@@ -178,3 +178,31 @@ export const GlobeIcon = ({ size = 18 }: P) => (
     <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
   </svg>
 );
+
+// Route panel: up and down arrows side by side for swapping the two ends.
+export const SwapVerticalIcon = ({ size = 20 }: P) => (
+  <svg {...base(size)}>
+    <path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />
+  </svg>
+);
+
+// Route panel, fewest stops: one straight line with three station dots.
+export const FewestStopsIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M5 12h14" />
+    <circle cx="4" cy="12" r="2" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+    <circle cx="20" cy="12" r="2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+// Route panel, fewest changes: a transfer corner. A solid line arrives at the
+// ring (the map's interchange circle) and a dashed one, a different line,
+// leaves it downward.
+export const FewestChangesIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M3 9h5.5" />
+    <circle cx="12" cy="9" r="3.5" />
+    <path d="M12 12.5V21" strokeDasharray="2.5 3" />
+  </svg>
+);

@@ -18,7 +18,7 @@ export type Detent = "peek" | "half" | "full";
 
 // Breakpoint where the sheet becomes a floating side panel (matches
 // globals.css). Below it the sheet is a draggable bottom sheet.
-const DESKTOP_QUERY = "(min-width: 768px)";
+export const DESKTOP_QUERY = "(min-width: 768px)";
 // Gap kept between the fully expanded sheet and the safe-area top, so the
 // map stays visible as context and the sheet reads as a layer on it. Clears
 // the top-corner buttons: 12px inset + 44px button + 30px of map below them.

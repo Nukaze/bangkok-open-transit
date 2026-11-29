@@ -2297,3 +2297,118 @@ a.row:active {
     transparent 100%
   );
 }
+
+/* ---------- Route planner ---------- */
+
+.route-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.route-actions .btn:disabled {
+  opacity: 0.45;
+}
+
+.route-note {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.route-note-action {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.route-ends {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.route-end {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.route-end-label {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.route-end-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-swap {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+/* The shared segmented control sizes for short labels; route modes are long. */
+.route-mode {
+  display: grid;
+  width: 100%;
+}
+
+.route-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.route-mode button svg {
+  flex: none;
+}
+
+.segmented[data-value="second"]::before {
+  translate: 100% 0;
+}
+
+.route-summary {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.route-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.route-step-change {
+  padding-left: 34px;
+  color: var(--ink-2);
+  font-size: 14px;
+}

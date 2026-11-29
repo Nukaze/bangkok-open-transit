@@ -5,12 +5,20 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import {
+  buildRouteGraph,
+  findRoute,
+  isRoutable,
+  type RouteSegment,
+} from "network-graph";
 import { StationPanel } from "./StationPanel";
+import { RoutePanel } from "./RoutePanel";
 import { LineFilter } from "./LineFilter";
 import { StationSearchField, StationSearchResults } from "./StationSearch";
 import { ThemeSegmented, ThemeToggle } from "./ThemeToggle";
@@ -28,6 +36,20 @@ import { NearestStationChip } from "./NearestStationChip";
 import { nearestStations } from "../lib/nearest-station";
 import { getStationIdFromUrl, buildStationDeepLink } from "../lib/deep-link";
 import { isValidAt } from "../lib/asOf";
+import {
+  type RouteBlock,
+  routabilityReason,
+  routeLockedForYear,
+  todayBangkok,
+} from "../lib/route";
+import {
+  INITIAL_ROUTE,
+  isRouteActive,
+  pickEnd,
+  routeReducer,
+  sheetBody,
+  toMapRoute,
+} from "../lib/routeState";
 import {
   buildPrefixLineIndex,
   lineColorIndex,
@@ -65,10 +87,12 @@ const PEEK_HEIGHT = 196;
 export function HomeClient({
   stations,
   lines,
+  segments,
   networkGeoJson,
 }: {
   stations: StationWithStatus[];
   lines: Line[];
+  segments: RouteSegment[];
   networkGeoJson: FeatureCollection<Point | LineString>;
 }) {
   const [activeLineIds, setActiveLineIds] = useState(
@@ -130,9 +154,12 @@ export function HomeClient({
   // network the map showed before this feature existed) until this effect
   // resolves the visitor's actual current year after mount.
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  // One year source (Bangkok calendar) for the slider max, the back-to-today
+  // target and the route lock, so they cannot disagree around New Year.
+  const currentYear = useMemo(() => Number(todayBangkok().slice(0, 4)), []);
   useEffect(() => {
-    setSelectedYear(new Date().getFullYear());
-  }, []);
+    setSelectedYear(currentYear);
+  }, [currentYear]);
 
   // The earliest year any station's line membership began - the slider's
   // lower bound. Derived from data rather than hardcoded so a future earlier
@@ -152,11 +179,43 @@ export function HomeClient({
   // year queries as of today rather than a not-yet-arrived year-end.
   const selectedDate = useMemo(() => {
     if (selectedYear === null) return null;
-    const currentYear = new Date().getFullYear();
     return selectedYear === currentYear
-      ? new Date().toISOString().slice(0, 10)
+      ? todayBangkok()
       : `${selectedYear}-12-31`;
-  }, [selectedYear]);
+  }, [selectedYear, currentYear]);
+
+  // Route planner. The router only knows today's network, so its graph is
+  // built once for today (Bangkok date) and any other selected year locks it.
+  const [route, dispatchRoute] = useReducer(routeReducer, INITIAL_ROUTE);
+  // Why the last pick was refused (closed or planned station); transient,
+  // cleared by the next successful pick or a clear.
+  const [routeNote, setRouteNote] = useState<RouteBlock>(null);
+  const routeLocked = routeLockedForYear(selectedYear, currentYear);
+  const routeGraph = useMemo(
+    () => buildRouteGraph(stations, segments, todayBangkok()),
+    [stations, segments],
+  );
+  const routeResult = useMemo(
+    () =>
+      route.from !== null && route.to !== null && !routeLocked
+        ? findRoute(routeGraph, route.from, route.to, route.mode)
+        : null,
+    [routeGraph, route.from, route.to, route.mode, routeLocked],
+  );
+  const mapRoute = useMemo(
+    () =>
+      routeResult !== null && route.from !== null && route.to !== null
+        ? toMapRoute(routeResult, route.from, route.to)
+        : null,
+    [routeResult, route.from, route.to],
+  );
+  // Dragging the year away from today makes the route meaningless: drop it.
+  useEffect(() => {
+    if (routeLocked) {
+      dispatchRoute({ type: "clear" });
+      setRouteNote(null);
+    }
+  }, [routeLocked]);
 
   // Stable across re-renders as long as the `stations` prop (loaded once at
   // build time) doesn't change, so it doesn't force `Map`'s effect (which
@@ -359,11 +418,54 @@ export function HomeClient({
     [handleSelectStation, flyTo],
   );
 
+  // While a route is half-built, picking a station fills the empty end
+  // instead of opening its panel. Returns true when it consumed the pick
+  // (including the both-ends-set case, where the route panel just stays).
+  // `completes` is true when the pick finished a route that exists: the map
+  // fits that route itself, so the caller must not also fly to the station.
+  const fillRouteEnd = useCallback(
+    (id: string): { completes: boolean } | null => {
+      if (!isRouteActive(route)) return null;
+      const station = stationById.get(id);
+      const routable = isRoutable(routeGraph, id);
+      const { action, blocked } = pickEnd(route, id, routable);
+      let completes = false;
+      if (action) {
+        dispatchRoute(action);
+        setRouteNote(null);
+        const other = action.type === "from" ? route.to : route.from;
+        const from = action.type === "from" ? id : other;
+        const to = action.type === "to" ? id : other;
+        completes =
+          from !== null &&
+          to !== null &&
+          !routeLocked &&
+          findRoute(routeGraph, from, to, route.mode) !== null;
+      } else if (blocked && station) {
+        setRouteNote(
+          routabilityReason(station, routable, selectedYear, currentYear),
+        );
+      }
+      return { completes };
+    },
+    [route, routeLocked, routeGraph, stationById, selectedYear, currentYear],
+  );
+
   // Picked from a list (search results, nearest station): the station may be
   // anywhere, so the map flies to it.
   const selectFromSheet = useCallback(
-    (station: StationWithStatus) => openStation(station, true),
-    [openStation],
+    (station: StationWithStatus) => {
+      const filled = fillRouteEnd(station.id);
+      if (filled) {
+        setQuery("");
+        searchRef.current?.blur();
+        if (!filled.completes) flyTo(station);
+        setDetent("half");
+        return;
+      }
+      openStation(station, true);
+    },
+    [fillRouteEnd, openStation, flyTo],
   );
 
   // A station clicked on the map wins over an in-progress search: the body
@@ -373,10 +475,13 @@ export function HomeClient({
   const selectFromMap = useCallback(
     (id: string) => {
       const station = stationById.get(id);
-      if (station) openStation(station, false);
+      if (station && fillRouteEnd(id) !== null) {
+        setQuery("");
+        setDetent("half");
+      } else if (station) openStation(station, false);
       else setSelectedStation(null);
     },
-    [stationById, openStation],
+    [stationById, openStation, fillRouteEnd],
   );
 
   // A shared `?station=` link: fly there once on load, like a search pick.
@@ -406,8 +511,15 @@ export function HomeClient({
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  const startRoute = (type: "from" | "to") => {
+    if (!selectedStation) return;
+    dispatchRoute({ type, id: selectedStation.id });
+    setDetent("half");
+  };
+
+  const kind = sheetBody(query, route, selectedStation?.id ?? null);
   let body: ReactNode;
-  if (query.trim()) {
+  if (kind === "search") {
     body = (
       <StationSearchResults
         stations={stations}
@@ -416,12 +528,39 @@ export function HomeClient({
         onSelect={selectFromSheet}
       />
     );
-  } else if (selectedStation) {
+  } else if (kind === "route") {
+    body = (
+      <RoutePanel
+        from={route.from ? (stationById.get(route.from) ?? null) : null}
+        to={route.to ? (stationById.get(route.to) ?? null) : null}
+        mode={route.mode}
+        result={routeResult}
+        lines={lines}
+        stationById={stationById}
+        onSwap={() => dispatchRoute({ type: "swap" })}
+        onMode={(mode) => dispatchRoute({ type: "mode", mode })}
+        note={routeNote}
+        onClear={() => {
+          dispatchRoute({ type: "clear" });
+          setRouteNote(null);
+        }}
+      />
+    );
+  } else if (kind === "station" && selectedStation) {
     body = (
       <StationPanel
         station={selectedStation}
         lines={lines}
         onClose={closeStation}
+        onRouteFrom={() => startRoute("from")}
+        onRouteTo={() => startRoute("to")}
+        routeBlock={routabilityReason(
+          selectedStation,
+          isRoutable(routeGraph, selectedStation.id),
+          selectedYear,
+          currentYear,
+        )}
+        onBackToToday={() => setSelectedYear(currentYear)}
       />
     );
   } else {
@@ -481,7 +620,7 @@ export function HomeClient({
           <YearSelector
             year={selectedYear}
             minYear={minYear}
-            maxYear={new Date().getFullYear()}
+            maxYear={currentYear}
             onChange={setSelectedYear}
           />
         )}
@@ -504,8 +643,10 @@ export function HomeClient({
     <LangContext.Provider value={lang}>
       <NetworkMap
         networkGeoJson={filteredGeoJson}
+        routeSourceGeoJson={networkGeoJson}
         onStationClick={selectFromMap}
         focus={focus}
+        route={mapRoute}
         theme={theme}
         selectedStationId={selectedStation?.id ?? null}
         selectionRingColor={selectionRingColors[theme]}

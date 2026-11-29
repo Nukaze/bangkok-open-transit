@@ -11,7 +11,7 @@ contributors and for the AI coding agents they work with.
 | How to build and run locally           | [README.md](../README.md) |
 | Proposed and accepted design decisions | [adr/](adr/README.md)     |
 
-Last reviewed against `main` at PR #41 (2026-10-26). When you ship a
+Last reviewed against `main` at PR #54 (2026-11-29). When you ship a
 user-visible feature, update the tables below in the same PR.
 
 ---
@@ -36,8 +36,8 @@ user-visible feature, update the tables below in the same PR.
 
 Real-time train positions, a production journey planner, ticketing, native
 apps, anonymous crowd editing, monetisation. See SPEC.md section 5 for the
-reasons. A reference route planner that demonstrates the graph is an idea
-(SPEC 5.7), not a non-goal.
+reasons. A reference route planner that demonstrates the graph is not a
+non-goal (SPEC 5.7, P1 shipped).
 
 ---
 
@@ -141,7 +141,7 @@ spec. **Planned** = in SPEC.md, not built.
 | Deep links           | Shipped | `?station=<ID>` opens that station's panel                                                                                   | `lib/deep-link.ts`                                 |
 | My location (GPS)    | Shipped | Locate button, blue dot, accuracy circle, live tracking. Needs HTTPS. Location never leaves the browser                      | `Map.tsx` (`GeolocateControl`)                     |
 | Nearest station      | Shipped | Chip with nearest open (`operational`/`trial`) station and distance; tap to open it                                          | `NearestStationChip.tsx`, `lib/nearest-station.ts` |
-| Route planner        | Idea    | SPEC 5.7: origin to destination, fewest stops or interchanges, time-travel routing; time and fare estimates later            |                                                    |
+| Route planner        | Shipped | Fewest stops or fewest changes on today's network (SPEC 5.7 P1). Time-travel routing (P2) next                               | `RoutePanel.tsx`, `network-graph/src/route.ts`     |
 
 ### 4.3 Time travel
 

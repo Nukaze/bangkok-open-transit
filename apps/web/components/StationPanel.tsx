@@ -4,6 +4,7 @@
 import { useState } from "react";
 import type { Line } from "schema";
 import type { StationWithStatus } from "../lib/types";
+import type { RouteBlock } from "../lib/route";
 import { names, useLang } from "../lib/lang";
 import { t, type Lang } from "../lib/i18n";
 import { formatDataDate } from "../lib/buildInfo";
@@ -23,10 +24,19 @@ export function StationPanel({
   station,
   lines,
   onClose,
+  onRouteFrom,
+  onRouteTo,
+  routeBlock,
+  onBackToToday,
 }: {
   station: StationWithStatus;
   lines: Line[];
   onClose: () => void;
+  onRouteFrom: () => void;
+  onRouteTo: () => void;
+  // Why this station cannot be a route end right now; null when it can.
+  routeBlock: RouteBlock;
+  onBackToToday: () => void;
 }) {
   const lang = useLang();
   const [copied, setCopied] = useState(false);
@@ -119,6 +129,39 @@ export function StationPanel({
       <span className="status" data-status={station.status}>
         {t(`status_${station.status}`, lang)}
       </span>
+
+      <div className="route-actions">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={routeBlock !== null}
+          onClick={onRouteFrom}
+        >
+          {t("route_from_here", lang)}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={routeBlock !== null}
+          onClick={onRouteTo}
+        >
+          {t("route_to_here", lang)}
+        </button>
+      </div>
+      {routeBlock !== null && (
+        <p className="route-note">
+          {t(`route_block_${routeBlock}`, lang)}
+          {routeBlock === "other_year" && (
+            <button
+              type="button"
+              className="route-note-action"
+              onClick={onBackToToday}
+            >
+              {t("back_to_today", lang)}
+            </button>
+          )}
+        </p>
+      )}
 
       <section className="section">
         <h3 className="section-title">{t("lines", lang)}</h3>

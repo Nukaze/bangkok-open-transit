@@ -147,6 +147,48 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   build_commit: { th: "บิลด์ {commit}", en: "Build {commit}" },
   brand_fold: { th: "ย่อเหลือไอคอน", en: "Show icon only" },
   brand_unfold: { th: "แสดงชื่อ", en: "Show name" },
+  route_from_here: { th: "เริ่มจากที่นี่", en: "Route from here" },
+  route_panel: { th: "เส้นทาง", en: "Route" },
+  route_to_here: { th: "ไปที่นี่", en: "Route to here" },
+  route_mode_stops: { th: "ผ่านสถานีน้อยสุด", en: "Fewest stops" },
+  route_mode_interchanges: { th: "เปลี่ยนสายน้อยสุด", en: "Fewest changes" },
+  route_from_label: { th: "ต้นทาง", en: "From" },
+  route_to_label: { th: "ปลายทาง", en: "To" },
+  // The summary is assembled from count phrases so English can say
+  // "1 stop" / "1 change"; Thai has no plural, so its _one is identical.
+  route_summary: { th: "{stops} · {changes}", en: "{stops} · {changes}" },
+  route_stops_n: { th: "{n} สถานี", en: "{n} stops" },
+  route_stops_one: { th: "{n} สถานี", en: "{n} stop" },
+  route_changes_n: { th: "เปลี่ยนสาย {n} ครั้ง", en: "{n} changes" },
+  route_changes_one: { th: "เปลี่ยนสาย {n} ครั้ง", en: "{n} change" },
+  route_change_at: { th: "เปลี่ยนสายที่ {station}", en: "Change at {station}" },
+  route_ride: {
+    th: "นั่ง {line} {stops} สถานี",
+    en: "Ride {line} for {stops} stops",
+  },
+  route_ride_one: {
+    th: "นั่ง {line} {stops} สถานี",
+    en: "Ride {line} for {stops} stop",
+  },
+  route_swap: { th: "สลับต้นทางปลายทาง", en: "Swap" },
+  route_clear: { th: "ล้างเส้นทาง", en: "Clear route" },
+  route_pick_destination: { th: "เลือกสถานีปลายทาง", en: "Pick a destination" },
+  route_pick_origin: { th: "เลือกสถานีต้นทาง", en: "Pick an origin" },
+  route_same_station: {
+    th: "ต้นทางและปลายทางเป็นสถานีเดียวกัน",
+    en: "Origin and destination are the same station",
+  },
+  route_none: { th: "ไม่พบเส้นทาง", en: "No route found" },
+  route_block_not_open: { th: "ยังไม่เปิดให้บริการ", en: "Not open yet" },
+  route_block_not_in_service: {
+    th: "ไม่ได้ให้บริการ",
+    en: "Not in service",
+  },
+  route_block_suspended: { th: "งดให้บริการชั่วคราว", en: "Suspended" },
+  route_block_other_year: {
+    th: "หาเส้นทางได้เฉพาะเครือข่ายปัจจุบัน",
+    en: "Routing uses today's network",
+  },
 };
 
 export function t(key: string, lang: Lang): string {

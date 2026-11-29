@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HomeClient } from "../components/HomeClient";
 import type { Line } from "schema";
+import type { RouteSegment } from "network-graph";
 import type { FeatureCollection, Point, LineString } from "geojson";
 import type { StationWithStatus } from "../lib/types";
 
@@ -57,13 +58,25 @@ const networkData = JSON.parse(
 ) as {
   stations: StationWithStatus[];
   lines: Line[];
+  segments: RouteSegment[];
 };
+
+// Only the fields the router reads: segment geometry already ships in
+// networkGeoJson, so repeating it here would bloat the page payload.
+const segments: RouteSegment[] = networkData.segments.map((s) => ({
+  id: s.id,
+  line: s.line,
+  from_station: s.from_station,
+  to_station: s.to_station,
+  validity: s.validity,
+}));
 
 export default function HomePage() {
   return (
     <HomeClient
       stations={networkData.stations}
       lines={networkData.lines}
+      segments={segments}
       networkGeoJson={networkGeoJson}
     />
   );
