@@ -41,6 +41,10 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
   theme_to_light: { th: "โหมดสว่าง", en: "Light map" },
   station_labels: { th: "ป้ายสถานี", en: "Station labels" },
   route_animation: { th: "แอนิเมชันเส้นทาง", en: "Route animation" },
+  route_anim_label: { th: "แอนิเมชัน", en: "Animation" },
+  route_anim_linear: { th: "เส้นตรง", en: "Linear" },
+  // A proper name: the algorithm the planner runs, not translated.
+  route_anim_dijkstra: { th: "Dijkstra", en: "Dijkstra" },
   nearest_station: { th: "สถานีใกล้สุด", en: "Nearest" },
   geolocate_denied: {
     th: "ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง",

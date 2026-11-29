@@ -63,6 +63,12 @@ import {
   pickLabelledStations,
   resolveStationLabel,
 } from "../lib/stationLabel";
+import {
+  DEFAULT_ROUTE_ANIMATION,
+  readRouteAnimation,
+  saveRouteAnimation,
+  type RouteAnimationStyle,
+} from "../lib/routeAnimation";
 import { StationLabelsToggle } from "./StationLabelsToggle";
 import { SwitchRow } from "./SwitchRow";
 import { WhatsNew } from "./WhatsNew";
@@ -156,6 +162,31 @@ export function HomeClient({
   // Deliberately not persisted: every visit starts with the animation on, and
   // turning it off lasts for this page only.
   const [animateRoute, setAnimateRoute] = useState(true);
+  // Which animation, picked on the route card. Unlike the on/off switch it is
+  // remembered: a style is a standing preference. Linear until storage is
+  // read after mount, the same prerender rule as `theme`.
+  const [routeAnimation, setRouteAnimation] = useState<RouteAnimationStyle>(
+    DEFAULT_ROUTE_ANIMATION,
+  );
+  // Bumped on every pick so the map replays the shown route in that style;
+  // otherwise a pick on the same route would change nothing visible.
+  const [routeReplay, setRouteReplay] = useState(0);
+  // Under reduced motion the map never animates, so the picker would do
+  // nothing: it is hidden.
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    setRouteAnimation(readRouteAnimation(window.localStorage));
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduceMotion(query.matches);
+    const onChange = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  const chooseRouteAnimation = useCallback((style: RouteAnimationStyle) => {
+    setRouteAnimation(style);
+    saveRouteAnimation(window.localStorage, style);
+    setRouteReplay((n) => n + 1);
+  }, []);
   // What's new: unknown until the browser is read (no flash of the badges
   // for people who dismissed it). It opens on its own once a Bangkok day
   // until "Don't show again" is ticked, except when the page was opened
@@ -686,6 +717,11 @@ export function HomeClient({
           setRouteNote(null);
           closeStation();
         }}
+        animation={
+          animateRoute && !reduceMotion
+            ? { style: routeAnimation, onChange: chooseRouteAnimation }
+            : null
+        }
       />
     );
   } else if (kind === "station" && selectedStation) {
@@ -809,6 +845,8 @@ export function HomeClient({
         selectionRingColor={selectionRingColors[theme]}
         showStationLabels={showStationLabels}
         animateRoute={animateRoute}
+        routeAnimation={routeAnimation}
+        routeReplay={routeReplay}
         onUserLocation={handleUserLocation}
         onGeolocateError={setGeolocateError}
       />

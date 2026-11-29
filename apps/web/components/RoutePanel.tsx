@@ -10,6 +10,7 @@ import { t } from "../lib/i18n";
 import type { RouteBlock } from "../lib/route";
 import type { Eta } from "../lib/eta";
 import type { TimetableSummary } from "./HomeClient";
+import type { RouteAnimationStyle } from "../lib/routeAnimation";
 import { LineLogo } from "./LineLogo";
 import {
   CloseIcon,
@@ -36,6 +37,7 @@ export function RoutePanel({
   note,
   onUnset,
   onClear,
+  animation,
 }: {
   from: StationWithStatus | null;
   to: StationWithStatus | null;
@@ -56,6 +58,14 @@ export function RoutePanel({
   onUnset: (end: "from" | "to") => void;
   /** Closes the whole route, from the card's corner ×. */
   onClear: () => void;
+  /**
+   * Which animation a new route plays. Null hides the picker: the animation
+   * is switched off in Map settings, or the viewer prefers reduced motion.
+   */
+  animation: {
+    style: RouteAnimationStyle;
+    onChange: (style: RouteAnimationStyle) => void;
+  } | null;
 }) {
   const lang = useLang();
   const [copied, setCopied] = useState(false);
@@ -227,6 +237,34 @@ export function RoutePanel({
           </div>
         )}
         <ol className="route-steps">{steps}</ol>
+        {animation && (
+          <div className="route-anim">
+            <span className="route-anim-label" id="route-anim-label">
+              {t("route_anim_label", lang)}
+            </span>
+            <div
+              className="segmented route-anim-picker"
+              role="group"
+              aria-labelledby="route-anim-label"
+              data-value={animation.style === "linear" ? "first" : "second"}
+            >
+              <button
+                type="button"
+                aria-pressed={animation.style === "linear"}
+                onClick={() => animation.onChange("linear")}
+              >
+                {t("route_anim_linear", lang)}
+              </button>
+              <button
+                type="button"
+                aria-pressed={animation.style === "dijkstra"}
+                onClick={() => animation.onChange("dijkstra")}
+              >
+                {t("route_anim_dijkstra", lang)}
+              </button>
+            </div>
+          </div>
+        )}
       </>
     );
   }

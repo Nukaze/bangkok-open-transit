@@ -18,6 +18,7 @@ import { MapControls } from "./MapControls";
 import type { MapRoute } from "../lib/routeState";
 import { buildRoutePath, drawRoutePath } from "../lib/routeDraw";
 import { buildExploreFeatures } from "../lib/routeExplore";
+import type { RouteAnimationStyle } from "../lib/routeAnimation";
 import type { Position } from "geo-utils";
 import { DESKTOP_QUERY } from "./Sheet";
 
@@ -944,6 +945,8 @@ export function Map({
   focus = null,
   route = null,
   animateRoute = true,
+  routeAnimation = "linear",
+  routeReplay = 0,
 }: {
   networkGeoJson: FeatureCollection<Point | LineString>;
   /** Unfiltered network the route is drawn from (it ignores the line filter). */
@@ -965,6 +968,10 @@ export function Map({
   route?: MapRoute | null;
   /** Grow a new route from origin to destination instead of showing it at once. */
   animateRoute?: boolean;
+  /** Draw-in only, or the Dijkstra exploration wave before it. */
+  routeAnimation?: RouteAnimationStyle;
+  /** Changes when the viewer picks a style: replay the shown route in it. */
+  routeReplay?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -1017,6 +1024,11 @@ export function Map({
   const routeDrawFrameRef = useRef<number | null>(null);
   const animateRouteRef = useRef(animateRoute);
   animateRouteRef.current = animateRoute;
+  const routeAnimationRef = useRef(routeAnimation);
+  routeAnimationRef.current = routeAnimation;
+  // Segment set the last animation played for. Kept apart from
+  // `fittedRouteKeyRef` so a replay can clear it without refitting the camera.
+  const animatedRouteKeyRef = useRef<string | null>(null);
 
   // Station-labels toggle, animated as one motion: labels fade while the
   // dots resize, both over `LABEL_FADE_MS` (paint transitions set in
@@ -1326,14 +1338,19 @@ export function Map({
     ).matches;
     if (
       current &&
-      key !== fittedRouteKeyRef.current &&
+      key !== animatedRouteKeyRef.current &&
       animateRouteRef.current &&
       !reduceMotion
     ) {
-      playExploreWave(map, source, collection, current);
+      if (routeAnimationRef.current === "dijkstra") {
+        playExploreWave(map, source, collection, current);
+      } else {
+        drawRouteIn(source, collection, current);
+      }
     } else {
       source.setData(collection);
     }
+    animatedRouteKeyRef.current = key;
 
     if (map.getLayer("segments")) {
       map.setPaintProperty("segments", "line-opacity", segmentOpacity(active));
@@ -1397,6 +1414,18 @@ export function Map({
     // render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, routeSourceGeoJson, networkGeoJson]);
+
+  // A style pick replays the shown route; the camera stays where it is.
+  const replayedRef = useRef(routeReplay);
+  useEffect(() => {
+    if (routeReplay === replayedRef.current) return;
+    replayedRef.current = routeReplay;
+    const map = mapRef.current;
+    if (!map) return;
+    animatedRouteKeyRef.current = null;
+    syncRoute(map);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeReplay]);
 
   // Selection ring follow: re-filters the `station-selection` layer (added in
   // `addNetworkLayers`) to the newly selected station, or back to matching
