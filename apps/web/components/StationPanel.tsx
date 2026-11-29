@@ -10,13 +10,7 @@ import { t, type Lang } from "../lib/i18n";
 import { formatDataDate } from "../lib/buildInfo";
 import { ReportErrorButton } from "./ReportErrorButton";
 import { LineLogo } from "./LineLogo";
-import {
-  ChevronIcon,
-  CloseIcon,
-  LinkIcon,
-  RouteEndIcon,
-  RouteStartIcon,
-} from "./icons";
+import { CloseIcon, LinkIcon, RouteEndIcon, RouteStartIcon } from "./icons";
 
 // Status and structure copy lives in the i18n dictionary as
 // `status_<status>` / `structure_<structure>`; the badge carries this app's
@@ -34,7 +28,7 @@ export function StationPanel({
   onRouteTo,
   routeBlock,
   onBackToToday,
-  onWhatsNew,
+  markNew,
 }: {
   station: StationWithStatus;
   lines: Line[];
@@ -44,8 +38,8 @@ export function StationPanel({
   // Why this station cannot be a route end right now; null when it can.
   routeBlock: RouteBlock;
   onBackToToday: () => void;
-  /** Opens What's new; null once this browser has seen it. */
-  onWhatsNew: (() => void) | null;
+  /** Tags the route buttons "New" until What's new is dismissed. */
+  markNew: boolean;
 }) {
   const lang = useLang();
   const [copied, setCopied] = useState(false);
@@ -139,12 +133,6 @@ export function StationPanel({
         {t(`status_${station.status}`, lang)}
       </span>
 
-      {onWhatsNew && (
-        <button type="button" className="whats-new-pill" onClick={onWhatsNew}>
-          {t("whats_new_pill", lang)}
-          <ChevronIcon size={14} />
-        </button>
-      )}
       <div className="route-actions">
         <button
           type="button"
@@ -155,6 +143,11 @@ export function StationPanel({
         >
           <RouteStartIcon />
           {t("route_from_label", lang)}
+          {markNew && (
+            <span className="new-tag" aria-hidden="true">
+              {t("whats_new_badge", lang)}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -165,6 +158,11 @@ export function StationPanel({
         >
           <RouteEndIcon />
           {t("route_to_label", lang)}
+          {markNew && (
+            <span className="new-tag" aria-hidden="true">
+              {t("whats_new_badge", lang)}
+            </span>
+          )}
         </button>
       </div>
       {routeBlock !== null && (

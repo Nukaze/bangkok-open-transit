@@ -187,10 +187,6 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
     en: "From the published timetable",
   },
   whats_new_title: { th: "มีอะไรใหม่", en: "What's new" },
-  whats_new_pill: {
-    th: "ใหม่ · หาเส้นทางระหว่างสถานีได้แล้ว",
-    en: "New · Plan a route between stations",
-  },
   whats_new_route: {
     th: "หาเส้นทาง จากสถานีไปสถานี",
     en: "Routes between stations",

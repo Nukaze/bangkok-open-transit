@@ -696,7 +696,7 @@ export function HomeClient({
           currentYear,
         )}
         onBackToToday={() => setSelectedYear(currentYear)}
-        onWhatsNew={whatsNewDismissed === false ? openWhatsNew : null}
+        markNew={whatsNewDismissed === false}
       />
     );
   } else {
