@@ -2329,7 +2329,7 @@ a.row:active {
 
 .route-ends {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: 8px 12px;
   margin-bottom: 14px;
@@ -2364,6 +2364,11 @@ a.row:active {
   padding: 0;
 }
 
+.route-clear {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
 /* The shared segmented control sizes for short labels; route modes are long. */
 .route-mode {
   display: grid;
@@ -2374,9 +2379,21 @@ a.row:active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  min-height: 44px;
   padding: 0 8px;
+  font-size: 15px;
+}
+
+/* The mode decides the whole route, so the active one carries the accent
+   rather than the neutral raised thumb the other segmented controls use. */
+.route-mode::before {
+  background: var(--accent);
+}
+
+.route-mode button[aria-pressed="true"] {
+  color: var(--accent-ink);
 }
 
 .route-mode button svg {
