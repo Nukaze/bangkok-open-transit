@@ -16,6 +16,8 @@ import { PUBLIC_BASE_URL } from "../lib/constants";
 import type { Feature, FeatureCollection, Point, LineString } from "geojson";
 import { MapControls } from "./MapControls";
 import type { MapRoute } from "../lib/routeState";
+import { buildRoutePath, drawRoutePath } from "../lib/routeDraw";
+import type { Position } from "geo-utils";
 import { DESKTOP_QUERY } from "./Sheet";
 
 // The first-load camera, which the controls' reset button flies back to.
@@ -119,6 +121,10 @@ const LABEL_READY_FALLBACK_MS = 600;
 // While a route is shown, everything else steps back to this opacity so the
 // route reads at a glance without hiding the surrounding network.
 const ROUTE_DIM_OPACITY = 0.25;
+
+// Long enough to read as the route travelling from origin to destination,
+// short enough that nobody waits for it.
+const ROUTE_DRAW_MS = 1000;
 
 // Desktop panel footprint (432px + 16px inset each side) plus breathing room,
 // and the half-raised phone sheet's share of the map height. On a phone the
@@ -775,6 +781,7 @@ export function Map({
   onGeolocateError,
   focus = null,
   route = null,
+  animateRoute = true,
 }: {
   networkGeoJson: FeatureCollection<Point | LineString>;
   /** Unfiltered network the route is drawn from (it ignores the line filter). */
@@ -794,6 +801,8 @@ export function Map({
   focus?: MapFocus | null;
   /** Route to highlight; everything else dims. Null clears it. */
   route?: MapRoute | null;
+  /** Grow a new route from origin to destination instead of showing it at once. */
+  animateRoute?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -842,6 +851,10 @@ export function Map({
   // Segment set the camera last fitted to, so a re-render or theme switch
   // with the same route does not yank the camera back.
   const fittedRouteKeyRef = useRef<string | null>(null);
+  // Pending draw-in frame, cancelled whenever the route state is re-applied.
+  const routeDrawFrameRef = useRef<number | null>(null);
+  const animateRouteRef = useRef(animateRoute);
+  animateRouteRef.current = animateRoute;
 
   // Station-labels toggle, animated as one motion: labels fade while the
   // dots resize, both over `LABEL_FADE_MS` (paint transitions set in
@@ -974,6 +987,63 @@ export function Map({
     )?.setData(lines);
   }, [networkGeoJson]);
 
+  // Grows the route from origin to destination over `ROUTE_DRAW_MS`: each
+  // frame feeds the source the drawn part of the path, plus the stops the
+  // tip has passed. The geometry lives in `lib/routeDraw.ts`; this only
+  // schedules frames and rebuilds features from it.
+  function drawRouteIn(
+    source: maplibregl.GeoJSONSource,
+    collection: FeatureCollection<Point | LineString>,
+    current: MapRoute,
+  ): void {
+    const lines = new globalThis.Map<string, Position[]>();
+    const lineFeatures = new globalThis.Map<string, Feature<LineString>>();
+    const stations = new globalThis.Map<string, Position>();
+    const stopFeatures: Feature<Point>[] = [];
+    for (const f of collection.features) {
+      const id: unknown = f.properties?.id;
+      if (typeof id !== "string") continue;
+      if (f.geometry.type === "LineString") {
+        lines.set(id, f.geometry.coordinates as Position[]);
+        lineFeatures.set(id, f as Feature<LineString>);
+      } else {
+        stations.set(id, f.geometry.coordinates as Position);
+        stopFeatures.push(f as Feature<Point>);
+      }
+    }
+    const origin = current.endpointIds[0];
+    const path = origin
+      ? buildRoutePath(current.segmentIds, origin, lines, stations)
+      : null;
+    if (!path || path.total === 0) {
+      source.setData(collection);
+      return;
+    }
+
+    const started = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - started) / ROUTE_DRAW_MS);
+      // Ease-out: fast start so the route is visibly there at once, then a
+      // gentle arrival at the destination.
+      const eased = 1 - (1 - t) ** 3;
+      const { pieces, reached } = drawRoutePath(path, eased);
+      const features: Feature<Point | LineString>[] = pieces.map((p) => ({
+        ...lineFeatures.get(p.id)!,
+        geometry: { type: "LineString", coordinates: p.coords },
+      }));
+      for (const stop of stopFeatures) {
+        const id = stop.properties?.id as string;
+        // Stations off the path (a walk-only end) appear with the last frame.
+        if (reached.has(id) || (t === 1 && !path.stationAt.has(id))) {
+          features.push(stop);
+        }
+      }
+      source.setData({ type: "FeatureCollection", features });
+      routeDrawFrameRef.current = t < 1 ? requestAnimationFrame(frame) : null;
+    };
+    routeDrawFrameRef.current = requestAnimationFrame(frame);
+  }
+
   // Applies the current route to the map: feeds the route source, dims or
   // restores the base layers, and fits the camera when the route is new.
   // Called from the effect below and from `style.load`, so a theme switch
@@ -989,7 +1059,26 @@ export function Map({
       networkGeoJsonRef.current,
       current,
     );
-    source.setData(collection);
+    const key = current ? [...current.segmentIds].sort().join("|") : null;
+    // Any re-sync (theme switch, line filter, cleared route) lands on the
+    // full state; only a route the camera has not seen yet draws in.
+    if (routeDrawFrameRef.current !== null) {
+      cancelAnimationFrame(routeDrawFrameRef.current);
+      routeDrawFrameRef.current = null;
+    }
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (
+      current &&
+      key !== fittedRouteKeyRef.current &&
+      animateRouteRef.current &&
+      !reduceMotion
+    ) {
+      drawRouteIn(source, collection, current);
+    } else {
+      source.setData(collection);
+    }
 
     if (map.getLayer("segments")) {
       map.setPaintProperty("segments", "line-opacity", segmentOpacity(active));
@@ -1015,7 +1104,6 @@ export function Map({
       }
     }
 
-    const key = current ? [...current.segmentIds].sort().join("|") : null;
     if (key === fittedRouteKeyRef.current) return;
     fittedRouteKeyRef.current = key;
     if (!current || collection.features.length === 0) return;
@@ -1346,6 +1434,9 @@ export function Map({
 
     return () => {
       window.clearTimeout(foldCredits);
+      if (routeDrawFrameRef.current !== null) {
+        cancelAnimationFrame(routeDrawFrameRef.current);
+      }
       setControls(null);
       map.remove();
       mapRef.current = null;

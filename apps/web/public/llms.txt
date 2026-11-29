@@ -19,6 +19,10 @@ Key facts for working with the data:
 - [network.geojson](/network.geojson): the same network as GeoJSON features
 - [stations.csv](/stations.csv): flat station list (id, names, structure, accessibility, lat/lon)
 
+## Map
+
+The site's map is a reference implementation of the dataset: station search, line filter, a year slider (network as of any year), and a route planner (fewest stops or fewest changes, on today's network). `/?station=<ID>` opens a station.
+
 ## Schema
 
 - [Station schema](https://github.com/Nukaze/thai-open-transit/blob/main/packages/schema/schemas/station.json)

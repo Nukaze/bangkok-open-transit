@@ -11,7 +11,7 @@ contributors and for the AI coding agents they work with.
 | How to build and run locally           | [README.md](../README.md) |
 | Proposed and accepted design decisions | [adr/](adr/README.md)     |
 
-Last reviewed against `main` at PR #54 (2026-11-29). When you ship a
+Last reviewed against `main` at PR #56 (2026-11-30). When you ship a
 user-visible feature, update the tables below in the same PR.
 
 ---
@@ -133,15 +133,15 @@ spec. **Planned** = in SPEC.md, not built.
 
 ### 4.2 Finding stations
 
-| Feature              | Status  | Notes                                                                                                                        | Code                                               |
-| -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Station search       | Shipped | Client-side fuzzy search (Fuse.js) on Thai name, English name, station ID and any historical code; the map flies to the pick | `StationSearch.tsx`                                |
-| Line filter          | Shipped | Lines grouped by operator, Show / Hide per group, toggle each line on or off                                                 | `LineFilter.tsx`                                   |
-| Station detail panel | Shipped | Thai/English name, status, structure, accessibility, lines, opened date, last verified date                                  | `StationPanel.tsx`                                 |
-| Deep links           | Shipped | `?station=<ID>` opens that station's panel                                                                                   | `lib/deep-link.ts`                                 |
-| My location (GPS)    | Shipped | Locate button, blue dot, accuracy circle, live tracking. Needs HTTPS. Location never leaves the browser                      | `Map.tsx` (`GeolocateControl`)                     |
-| Nearest station      | Shipped | Chip with nearest open (`operational`/`trial`) station and distance; tap to open it                                          | `NearestStationChip.tsx`, `lib/nearest-station.ts` |
-| Route planner        | Shipped | Fewest stops or fewest changes on today's network (SPEC 5.7 P1). Time-travel routing (P2) next                               | `RoutePanel.tsx`, `network-graph/src/route.ts`     |
+| Feature              | Status  | Notes                                                                                                                                                                                                              | Code                                                               |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Station search       | Shipped | Client-side fuzzy search (Fuse.js) on Thai name, English name, station ID and any historical code; the map flies to the pick                                                                                       | `StationSearch.tsx`                                                |
+| Line filter          | Shipped | Lines grouped by operator, Show / Hide per group, toggle each line on or off                                                                                                                                       | `LineFilter.tsx`                                                   |
+| Station detail panel | Shipped | Thai/English name, status, structure, accessibility, lines, opened date, last verified date                                                                                                                        | `StationPanel.tsx`                                                 |
+| Deep links           | Shipped | `?station=<ID>` opens that station's panel                                                                                                                                                                         | `lib/deep-link.ts`                                                 |
+| My location (GPS)    | Shipped | Locate button, blue dot, accuracy circle, live tracking. Needs HTTPS. Location never leaves the browser                                                                                                            | `Map.tsx` (`GeolocateControl`)                                     |
+| Nearest station      | Shipped | Chip with nearest open (`operational`/`trial`) station and distance; tap to open it                                                                                                                                | `NearestStationChip.tsx`, `lib/nearest-station.ts`                 |
+| Route planner        | Shipped | Fewest stops or fewest changes on today's network (SPEC 5.7 P1). New routes draw in from origin to destination; switch in Map settings, not persisted, skipped under reduced motion. Time-travel routing (P2) next | `RoutePanel.tsx`, `network-graph/src/route.ts`, `lib/routeDraw.ts` |
 
 ### 4.3 Time travel
 

@@ -57,6 +57,7 @@ import {
   resolveStationLabel,
 } from "../lib/stationLabel";
 import { StationLabelsToggle } from "./StationLabelsToggle";
+import { SwitchRow } from "./SwitchRow";
 import type { Line } from "schema";
 import type { FeatureCollection, Point, LineString } from "geojson";
 import type { StationWithStatus } from "../lib/types";
@@ -122,6 +123,9 @@ export function HomeClient({
   // Station code badges and name labels. On by default; per-viewer and not
   // persisted, the same as theme and ring color.
   const [showStationLabels, setShowStationLabels] = useState(true);
+  // Deliberately not persisted: every visit starts with the animation on, and
+  // turning it off lasts for this page only.
+  const [animateRoute, setAnimateRoute] = useState(true);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-color-scheme: light)");
@@ -603,6 +607,11 @@ export function HomeClient({
               on={showStationLabels}
               onChange={setShowStationLabels}
             />
+            <SwitchRow
+              label={t("route_animation", lang)}
+              on={animateRoute}
+              onChange={setAnimateRoute}
+            />
             <SelectionRingColorPicker
               theme={theme}
               color={selectionRingColors[theme]}
@@ -651,6 +660,7 @@ export function HomeClient({
         selectedStationId={selectedStation?.id ?? null}
         selectionRingColor={selectionRingColors[theme]}
         showStationLabels={showStationLabels}
+        animateRoute={animateRoute}
         onUserLocation={handleUserLocation}
         onGeolocateError={setGeolocateError}
       />
