@@ -146,7 +146,7 @@ export function RoutePanel({
           aria-pressed={mode === "stops"}
           onClick={() => onMode("stops")}
         >
-          <FewestStopsIcon />
+          <FewestStopsIcon size={20} />
           {t("route_mode_stops", lang)}
         </button>
         <button
@@ -154,7 +154,7 @@ export function RoutePanel({
           aria-pressed={mode === "interchanges"}
           onClick={() => onMode("interchanges")}
         >
-          <FewestChangesIcon />
+          <FewestChangesIcon size={20} />
           {t("route_mode_interchanges", lang)}
         </button>
       </div>
