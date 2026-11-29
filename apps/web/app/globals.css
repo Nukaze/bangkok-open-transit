@@ -49,8 +49,13 @@
   --accent-ink: #ffffff;
   /* Pill colours. Amber for the public BETA label (the usual "early"
    * colour); pink for the developer-only badge so the two never read as one.
-   * -700 shades: readable on white. */
-  --beta: #b45309;
+   * Text shades: readable on white. */
+  --beta: #a15c00;
+  /* Fills (dot, pill tint) carry no text, so they can use the bright amber
+   * that text on white cannot: amber text bright enough to glow fails
+   * contrast, and the -700 shade alone reads as muddy brown. */
+  --beta-fill: #f5a524;
+  --beta-tint: color-mix(in srgb, var(--beta-fill) 22%, transparent);
   --dev: #be185d;
   /* Close buttons: a dim red, so "close" reads without shouting. */
   --close: #c2413f;
@@ -97,6 +102,8 @@
   --hairline: rgba(255, 255, 255, 0.1);
   --accent: #4d8dff;
   --beta: #f5a524;
+  --beta-fill: var(--beta);
+  --beta-tint: color-mix(in srgb, var(--beta) 14%, transparent);
   --dev: #f472b6;
   --close: #f2787a;
   --brand-ink: var(--ink);
@@ -297,7 +304,7 @@ button {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--beta);
-  background: color-mix(in srgb, var(--beta) 14%, transparent);
+  background: var(--beta-tint);
 }
 
 /* Narrow phones: the BETA pill shrinks to an amber dot, and below 300px
@@ -308,7 +315,7 @@ button {
     height: 7px;
     padding: 0;
     font-size: 0;
-    background: var(--beta);
+    background: var(--beta-fill);
   }
 }
 
@@ -895,7 +902,7 @@ button {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--beta);
-  background: color-mix(in srgb, var(--beta) 14%, transparent);
+  background: var(--beta-tint);
 }
 
 /* ---------- Search ---------- */
@@ -2658,7 +2665,7 @@ a.row:active {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--beta);
+  background: var(--beta-fill);
   box-shadow: 0 0 0 2px var(--surface-glass);
 }
 
