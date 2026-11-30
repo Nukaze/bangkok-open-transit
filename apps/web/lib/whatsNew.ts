@@ -5,11 +5,25 @@
 // cleared the sheet simply shows again, which is harmless.
 //
 // - Shown on its own at most once per Bangkok calendar day.
-// - "Don't show again" dismisses it, and the badges, for this version.
+// - "Don't show again" dismisses it, and the round "New" badge, for this
+//   version.
+// - The "New" tags on the station card's From / To buttons ignore that: they
+//   point at the feature itself, so they stay for everyone until the version
+//   moves on.
 
 /** Bump to announce a new batch: everything shows again for everyone. */
 export const WHATS_NEW_VERSION = "2026-11-route-planner";
 const DISMISSED_KEY = "tot.whatsNew.dismissed";
+
+/** The batch that introduced the route planner, which the From / To tags
+ *  announce. Bumping `WHATS_NEW_VERSION` retires them. */
+const ROUTE_TAGS_VERSION = "2026-11-route-planner";
+
+/** Whether the From / To buttons carry their "New" tag. Not stored per
+ *  browser: dismissing What's new does not hide it. */
+export function showRouteNewTags(version: string = WHATS_NEW_VERSION): boolean {
+  return version === ROUTE_TAGS_VERSION;
+}
 const SHOWN_ON_KEY = "tot.whatsNew.shownOn";
 
 type Store = Pick<Storage, "getItem" | "setItem">;

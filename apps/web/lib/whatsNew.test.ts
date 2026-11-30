@@ -5,6 +5,7 @@ import {
   isWhatsNewDismissed,
   recordWhatsNewShown,
   shouldAutoShowWhatsNew,
+  showRouteNewTags,
 } from "./whatsNew";
 
 function memoryStore() {
@@ -52,5 +53,18 @@ describe("what's new", () => {
     expect(shouldAutoShowWhatsNew(throwing, "2026-11-30")).toBe(true);
     expect(() => dismissWhatsNew(throwing)).not.toThrow();
     expect(() => recordWhatsNewShown(throwing, "2026-11-30")).not.toThrow();
+  });
+});
+
+describe("route New tags", () => {
+  it("stay for the current version even after What's new is dismissed", () => {
+    const s = memoryStore();
+    dismissWhatsNew(s);
+    expect(isWhatsNewDismissed(s)).toBe(true);
+    expect(showRouteNewTags()).toBe(true);
+  });
+
+  it("retire when the version moves on", () => {
+    expect(showRouteNewTags("2027-01-next-batch")).toBe(false);
   });
 });
