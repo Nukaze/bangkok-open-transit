@@ -151,7 +151,9 @@ The estimator, per route:
 - **Labels:** always "approx. N min", rounded to the nearest minute. When any
   part of the route came from the model rather than a run time, a second line
   says the time is partly estimated from average speeds. A fully sourced route
-  links the timetable instead.
+  links the timetable instead. Each ride and change also shows its own
+  approximate time and its basis, and a line with no data says so and says how
+  it was estimated.
 - The router keeps its current modes. A future `fastest` mode may use the same
   estimator for its cost.
 - Fares, when they come, read "full fare", noting that subsidy schemes are not

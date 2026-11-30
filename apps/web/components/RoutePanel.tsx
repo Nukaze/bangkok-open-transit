@@ -8,7 +8,7 @@ import type { StationWithStatus } from "../lib/types";
 import { names, useLang } from "../lib/lang";
 import { t } from "../lib/i18n";
 import type { RouteBlock } from "../lib/route";
-import type { Eta } from "../lib/eta";
+import type { Eta, LegEta } from "../lib/eta";
 import type { TimetableSummary } from "./HomeClient";
 import type { RouteAnimationStyle } from "../lib/routeAnimation";
 import { LineLogo } from "./LineLogo";
@@ -29,7 +29,7 @@ export function RoutePanel({
   mode,
   result,
   eta,
-  etaTimetable,
+  timetableById,
   lines,
   stationById,
   onSwap,
@@ -46,8 +46,8 @@ export function RoutePanel({
   result: RouteResult | null;
   /** Approximate travel time (lib/eta.ts); null when there is no route. */
   eta: Eta | null;
-  /** The timetable behind a fully sourced time, for its link. */
-  etaTimetable: TimetableSummary | null;
+  /** Timetables by id, for the links on sourced times. */
+  timetableById: Map<string, TimetableSummary>;
   lines: Line[];
   stationById: Map<string, StationWithStatus>;
   onSwap: () => void;
@@ -141,6 +141,47 @@ export function RoutePanel({
     </div>
   );
 
+  const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
+  const etaTimetable =
+    eta && !eta.estimated
+      ? (timetableById.get(eta.timetables[0] ?? "") ?? null)
+      : null;
+  // Where one leg's number comes from. Sourced times link their timetable;
+  // modelled ones say so, and a line with no data says that outright.
+  const legNote = (leg: LegEta): ReactNode => {
+    const speed = String(Math.round(leg.speedKmh ?? 0));
+    switch (leg.basis) {
+      case "timetable":
+      case "timetable_reverse": {
+        const label = t(
+          leg.basis === "timetable"
+            ? "route_leg_timetable"
+            : "route_leg_timetable_reverse",
+          lang,
+        );
+        const timetable = timetableById.get(leg.timetables[0] ?? "");
+        return timetable ? (
+          <a href={timetable.source.url} target="_blank" rel="noreferrer">
+            {label}
+          </a>
+        ) : (
+          label
+        );
+      }
+      // A stated end-to-end time (ARL, SRT red lines) is a different claim
+      // from an average over timed sections, so it reads differently.
+      case "line_speed":
+        return t(
+          leg.speedSource === "stated_journey"
+            ? "route_leg_stated_speed"
+            : "route_leg_line_speed",
+          lang,
+        ).replace("{speed}", speed);
+      case "network_speed":
+        return t("route_leg_network_speed", lang).replace("{speed}", speed);
+    }
+  };
+
   let status: ReactNode = null;
   if (from === null || to === null) {
     // The empty row already says how to fill it.
@@ -158,9 +199,24 @@ export function RoutePanel({
       if (i > 0) {
         steps.push(
           <li key={`change-${i}`} className="route-step route-step-change">
-            {t("route_change_at", lang).replace(
-              "{station}",
-              stationName(leg.stations[0] ?? ""),
+            <span className="route-step-body">
+              {t("route_change_at", lang).replace(
+                "{station}",
+                stationName(leg.stations[0] ?? ""),
+              )}
+              {eta && (
+                <span className="route-step-note">
+                  {t("route_change_assumed", lang)}
+                </span>
+              )}
+            </span>
+            {eta && (
+              <span className="route-step-time">
+                {t("route_leg_time", lang).replace(
+                  "{n}",
+                  String(minutes(eta.changeSeconds)),
+                )}
+              </span>
             )}
           </li>,
         );
@@ -168,17 +224,29 @@ export function RoutePanel({
       if (leg.segments.length === 0) return;
       const line = linesById.get(leg.line);
       const lineName = line ? names(line, lang).primary : leg.line;
+      const legEta = eta?.legs[i] ?? null;
       steps.push(
         <li key={`ride-${i}`} className="route-step">
           {line && <LineLogo line={line} size={24} />}
-          <span>
+          <span className="route-step-body">
             {t(
               leg.segments.length === 1 ? "route_ride_one" : "route_ride",
               lang,
             )
               .replace("{line}", lineName)
               .replace("{stops}", String(leg.segments.length))}
+            {legEta && (
+              <span className="route-step-note">{legNote(legEta)}</span>
+            )}
           </span>
+          {legEta && (
+            <span className="route-step-time">
+              {t("route_leg_time", lang).replace(
+                "{n}",
+                String(minutes(legEta.seconds)),
+              )}
+            </span>
+          )}
         </li>,
       );
     });
@@ -218,7 +286,7 @@ export function RoutePanel({
             <p className="route-eta-time">
               {t("route_eta", lang).replace(
                 "{n}",
-                String(Math.max(1, Math.round(eta.seconds / 60))),
+                String(minutes(eta.seconds)),
               )}
             </p>
             <p className="route-eta-note">

@@ -186,6 +186,28 @@ export const DICTIONARY: Record<string, Record<Lang, string>> = {
     th: "บางช่วงประมาณจากความเร็วเฉลี่ย",
     en: "Partly estimated from average speeds",
   },
+  route_leg_time: { th: "~{n} นาที", en: "~{n} min" },
+  route_leg_timetable: { th: "จากตารางเวลา", en: "From timetable" },
+  route_leg_timetable_reverse: {
+    th: "จากตารางเวลา (ทิศทางตรงข้าม)",
+    en: "From timetable (opposite direction)",
+  },
+  route_leg_line_speed: {
+    th: "ประมาณจากความเร็วเฉลี่ยของสายนี้ ({speed} กม./ชม.)",
+    en: "Estimated from this line's average speed ({speed} km/h)",
+  },
+  route_leg_stated_speed: {
+    th: "ประมาณจากเวลาต้นถึงปลายสายที่ระบุไว้ ({speed} กม./ชม.)",
+    en: "Estimated from the line's stated end-to-end time ({speed} km/h)",
+  },
+  route_leg_network_speed: {
+    th: "ไม่มีข้อมูลสายนี้ · ประมาณจากความเร็วเฉลี่ยของสายที่มีข้อมูล ({speed} กม./ชม.)",
+    en: "No data for this line · estimated from the average speed of timed lines ({speed} km/h)",
+  },
+  route_change_assumed: {
+    th: "เผื่อเวลาเดินและรอ (ค่าสมมติ)",
+    en: "Assumed walk and wait",
+  },
   route_eta_timetable: {
     th: "ตามตารางเดินรถ",
     en: "From the published timetable",
