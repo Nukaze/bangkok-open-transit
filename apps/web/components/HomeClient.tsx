@@ -313,12 +313,9 @@ export function HomeClient({
         : null,
     [routeResult, segmentById, speeds],
   );
-  const etaTimetable = useMemo(
-    () =>
-      eta && !eta.estimated
-        ? (timetables.find((t) => t.id === eta.timetables[0]) ?? null)
-        : null,
-    [eta, timetables],
+  const timetableById = useMemo(
+    () => new Map(timetables.map((t) => [t.id, t])),
+    [timetables],
   );
   const mapRoute = useMemo(
     () =>
@@ -699,7 +696,7 @@ export function HomeClient({
         mode={route.mode}
         result={routeResult}
         eta={eta}
-        etaTimetable={etaTimetable}
+        timetableById={timetableById}
         lines={lines}
         stationById={stationById}
         onSwap={() => dispatchRoute({ type: "swap" })}

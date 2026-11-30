@@ -2530,6 +2530,29 @@ a.row:active {
   font-size: 14px;
 }
 
+/* Text and its basis note wrap together; the time stays on the right. */
+.route-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.route-step-note {
+  display: block;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.route-step-note a {
+  color: inherit;
+}
+
+.route-step-time {
+  flex: none;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Approximate travel time under the route summary (ADR 0003 2.7). */
 .route-eta {
   margin: -4px 0 12px;
