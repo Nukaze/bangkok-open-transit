@@ -38,7 +38,7 @@ export function StationPanel({
   // Why this station cannot be a route end right now; null when it can.
   routeBlock: RouteBlock;
   onBackToToday: () => void;
-  /** Tags the route buttons "New" until What's new is dismissed. */
+  /** Tags the route buttons "New" for this What's new batch, dismissed or not. */
   markNew: boolean;
 }) {
   const lang = useLang();

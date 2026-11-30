@@ -75,6 +75,7 @@ import { WhatsNew } from "./WhatsNew";
 import {
   dismissWhatsNew,
   isWhatsNewDismissed,
+  showRouteNewTags,
   recordWhatsNewShown,
   shouldAutoShowWhatsNew,
 } from "../lib/whatsNew";
@@ -739,7 +740,7 @@ export function HomeClient({
           currentYear,
         )}
         onBackToToday={() => setSelectedYear(currentYear)}
-        markNew={whatsNewDismissed === false}
+        markNew={showRouteNewTags()}
       />
     );
   } else {
